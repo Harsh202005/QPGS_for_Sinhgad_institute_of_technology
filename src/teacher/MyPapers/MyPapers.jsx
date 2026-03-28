@@ -232,14 +232,14 @@ export default function MyPapers() {
       Object.entries(bySection).forEach(([sec, qs], sIdx) => {
         const meta = sectionMeta[sec];
         // 🔧 OPTIMIZED: Use better page height threshold for legacy format
-        if (y > 285) { pdoc.addPage(); y = 20; } // Use 285 instead of 265
+        if (y > MAX_Y) { pdoc.addPage(); y = 20; }
         pdoc.setFontSize(11); pdoc.setFont(undefined, "bold");
         pdoc.text(`Section ${sec} — Attempt Any ${meta?.attempt || qs.length}`, L, y);
         y += 8;
         pdoc.setFont(undefined, "normal"); pdoc.setFontSize(9);
         qs.forEach((q, i) => {
           // 🔧 OPTIMIZED: Use better page height threshold
-          if (y > 285) { pdoc.addPage(); y = 20; } // Use 285 instead of 270
+          if (y > MAX_Y) { pdoc.addPage(); y = 20; }
           const lines = pdoc.splitTextToSize(q.question || "", CW - 30);
           const rowH  = Math.max(8, lines.length * 5.5);
           pdoc.text(`Q${sIdx + 1}${String.fromCharCode(97 + i)}`, L, y);
