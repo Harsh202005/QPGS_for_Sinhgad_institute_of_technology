@@ -183,8 +183,8 @@ export default function ManageQuestions() {
     setEditErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
-      const firstError = Object.values(validationErrors)[0];
-      alert(`❌ Please fix the following error: ${firstError}`);
+      // Errors are already shown inline with red borders and messages
+      // No need for blocking alert
       return;
     }
 
@@ -207,6 +207,10 @@ export default function ManageQuestions() {
       setEditErrors({});
     } catch(error) {
       console.error('Edit save error:', error);
+      // TODO: Send to error tracking service (Sentry, etc.)
+      // if (window.Sentry) {
+      //   Sentry.captureException(error, { tags: { component: 'ManageQuestions', action: 'saveEdit' } });
+      // }
       alert("❌ Save failed. Please try again.");
     }
     finally { setSaving(false); }
@@ -735,13 +739,6 @@ export default function ManageQuestions() {
                      (timeRemaining > 0 || confirmText !== "DELETE ALL QUESTIONS"))
                   ) ? "none" : "0 4px 16px rgba(239,68,68,0.4)"
                 }}>
-                {deleting ? "Deleting…" :
-                  delTarget === "all"      ? `Delete All ${questions.length} Questions` :
-                  delTarget === "filtered" ? `Delete ${filtered.length} Questions`      :
-                  "Delete Question"}
-              </button>
-            </div>
-                style={{ flex: 2, padding: "12px", background: deleting ? "rgba(239,68,68,0.3)" : "linear-gradient(135deg,#ef4444,#dc2626)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: deleting ? "not-allowed" : "pointer", boxShadow: deleting ? "none" : "0 4px 16px rgba(239,68,68,0.4)" }}>
                 {deleting ? "Deleting…" :
                   delTarget === "all"      ? `Delete All ${questions.length} Questions` :
                   delTarget === "filtered" ? `Delete ${filtered.length} Questions`      :

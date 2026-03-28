@@ -54,9 +54,15 @@ try {
     });
     console.log('🔒 Firebase App Check enabled with reCAPTCHA Enterprise protection');
   } else {
-    // Development: Warn about missing App Check
-    console.warn('⚠️ Firebase App Check not configured. Add REACT_APP_RECAPTCHA_SITE_KEY to your .env file for CSRF protection in production.');
-    console.warn('📖 Setup guide: https://firebase.google.com/docs/app-check/web/recaptcha-provider');
+    // Check if running in production without App Check
+    if (process.env.NODE_ENV === 'production') {
+      console.error('❌ CRITICAL: Firebase App Check is not configured in production!');
+      console.error('⚠️ Your application is vulnerable to CSRF attacks. Configure REACT_APP_RECAPTCHA_SITE_KEY immediately.');
+    } else {
+      // Development: Warn about missing App Check
+      console.warn('⚠️ Firebase App Check not configured. Add REACT_APP_RECAPTCHA_SITE_KEY to your .env file for CSRF protection in production.');
+      console.warn('📖 Setup guide: https://firebase.google.com/docs/app-check/web/recaptcha-provider');
+    }
   }
 } catch (error) {
   console.error('❌ Failed to initialize Firebase App Check:', error.message);
