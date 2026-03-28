@@ -356,30 +356,14 @@ export default function GeneratePaper() {
     let y = 70 + instructions.length * 5 + 6;
 
     generated.forEach((g) => {
-      // 🔧 OPTIMIZED: Better height estimation that accounts for actual text wrapping
-      let groupHeight = 16; // Base height for question number and spacing
-
-      // Calculate actual height for side A
-      g.sideA.forEach(sq => {
-        const textLines = doc.splitTextToSize(sq.question, CW - 30);
-        groupHeight += Math.max(8, textLines.length * 5.5) + 2;
-      });
-
-      groupHeight += 10; // OR section height
-      groupHeight += 6; // Side B question number
-
-      // Calculate actual height for side B
-      g.sideB.forEach(sq => {
-        const textLines = doc.splitTextToSize(sq.question, CW - 30);
-        groupHeight += Math.max(8, textLines.length * 5.5) + 2;
-      });
-
-      groupHeight += 10; // Bottom spacing
-
-      // 🔧 OPTIMIZED: Use much better page height threshold
-      addPageIfNeeded(groupHeight);
+      // 🔧 OPTIMIZED: Remove group-level page checking to maximize space usage
+      // Instead of trying to fit entire question groups, fit individual questions to fill pages better
 
       doc.setFontSize(10); doc.setFont(undefined, "bold");
+
+      // Check if we can fit the question number
+      addPageIfNeeded(6);
+
       doc.text(`${g.questionNoA})`, L, y);
       y += 6;
 

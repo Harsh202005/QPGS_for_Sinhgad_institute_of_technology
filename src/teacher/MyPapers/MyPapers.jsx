@@ -143,32 +143,15 @@ export default function MyPapers() {
       y += 22;
 
       groups.forEach((g) => {
-        // Calculate actual height needed for this question group
-        let groupHeight = 16; // Base height for question number and spacing
-
-        g.sideA.forEach(sq => {
-          const lines = pdoc.splitTextToSize(sq.question, CW - 30);
-          groupHeight += Math.max(8, lines.length * 5.5) + 2;
-        });
-
-        groupHeight += 10; // OR section
-        groupHeight += 6; // Side B header
-
-        g.sideB.forEach(sq => {
-          const lines = pdoc.splitTextToSize(sq.question, CW - 30);
-          groupHeight += Math.max(8, lines.length * 5.5) + 2;
-        });
-
-        groupHeight += 10; // Bottom spacing
-
-        // Check if entire group fits, if not start new page
-        if (y + groupHeight > MAX_Y) {
-          pdoc.addPage();
-          y = 20;
-        }
+        // 🔧 OPTIMIZED: Remove group-level page checking to maximize space usage
+        // Instead of trying to fit entire question groups, fit individual questions to fill pages better
 
         // Side A
         pdoc.setFontSize(10); pdoc.setFont(undefined, "bold");
+
+        // Check if we can fit the question number
+        if (y + 6 > MAX_Y) { pdoc.addPage(); y = 20; }
+
         pdoc.text(`${g.questionNoA})`, L, y);
         y += 6;
         g.sideA.forEach((sq) => {
