@@ -35,6 +35,9 @@ export default function ManageQuestions() {
   const [editData,    setEditData]    = useState({});
   const [saving,      setSaving]      = useState(false);
 
+  // 🔒 SECURITY: Input validation for edit forms
+  const [editErrors,  setEditErrors]  = useState({});
+
   // delete confirm — "filtered", "all", or a doc id string
   const [delTarget,   setDelTarget]   = useState(null);
   const [deleting,    setDeleting]    = useState(false);
@@ -98,24 +101,114 @@ export default function ManageQuestions() {
       "Level of que": q["Level of que"]|| "",
       CO:             q.CO             || "",
     });
+    setEditErrors({}); // Clear any previous validation errors
+  };
+
+  // 🔒 SECURITY: Comprehensive input validation for edit forms
+  const validateEditData = (data) => {
+    const errors = {};
+
+    // Question text validation
+    if (!data.Question?.trim()) {
+      errors.Question = "Question text is required";
+    } else if (data.Question.trim().length < 10) {
+      errors.Question = "Question must be at least 10 characters long";
+    } else if (data.Question.trim().length > 2000) {
+      errors.Question = "Question must be less than 2000 characters";
+    }
+
+    // Subject validation
+    if (!data.Subject?.trim()) {
+      errors.Subject = "Subject is required";
+    } else if (data.Subject.trim().length < 2) {
+      errors.Subject = "Subject must be at least 2 characters long";
+    } else if (data.Subject.trim().length > 100) {
+      errors.Subject = "Subject must be less than 100 characters";
+    }
+
+    // Department validation
+    if (!data.Department?.trim()) {
+      errors.Department = "Department is required";
+    } else if (data.Department.trim().length < 2) {
+      errors.Department = "Department must be at least 2 characters long";
+    } else if (data.Department.trim().length > 100) {
+      errors.Department = "Department must be less than 100 characters";
+    }
+
+    // Semester validation
+    const semester = String(data.Semester || "").trim();
+    if (!semester) {
+      errors.Semester = "Semester is required";
+    } else if (!/^[1-8]$/.test(semester)) {
+      errors.Semester = "Semester must be a number from 1 to 8";
+    }
+
+    // Marks validation
+    const marks = Number(data.Marks);
+    if (data.Marks === undefined || data.Marks === "" || data.Marks === null) {
+      errors.Marks = "Marks is required";
+    } else if (isNaN(marks)) {
+      errors.Marks = "Marks must be a valid number";
+    } else if (marks <= 0) {
+      errors.Marks = "Marks must be greater than 0";
+    } else if (marks > 100) {
+      errors.Marks = "Marks cannot exceed 100";
+    } else if (!Number.isInteger(marks)) {
+      errors.Marks = "Marks must be a whole number";
+    }
+
+    // Level validation
+    const validLevels = ["Easy", "Medium", "Difficult"];
+    if (!data["Level of que"]) {
+      errors["Level of que"] = "Difficulty level is required";
+    } else if (!validLevels.includes(data["Level of que"])) {
+      errors["Level of que"] = "Level must be Easy, Medium, or Difficult";
+    }
+
+    // CO validation (optional but if provided, validate)
+    if (data.CO && data.CO.trim()) {
+      if (data.CO.trim().length > 50) {
+        errors.CO = "CO must be less than 50 characters";
+      }
+    }
+
+    return errors;
   };
 
   const saveEdit = async () => {
     if (!editing) return;
+
+    // 🔒 SECURITY: Validate all input before saving
+    const validationErrors = validateEditData(editData);
+    setEditErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
+      const firstError = Object.values(validationErrors)[0];
+      alert(`❌ Please fix the following error: ${firstError}`);
+      return;
+    }
+
     setSaving(true);
     try {
-      await updateDoc(doc(db, "questions", editing.id), {
-        Question:       editData.Question,
-        Subject:        editData.Subject,
-        Department:     editData.Department,
-        Semester:       editData.Semester,
-        Marks:          Number(editData.Marks) || editData.Marks,
+      // Additional runtime checks before saving
+      const processedData = {
+        Question:       editData.Question.trim(),
+        Subject:        editData.Subject.trim(),
+        Department:     editData.Department.trim(),
+        Semester:       editData.Semester.trim(),
+        Marks:          Number(editData.Marks),
         "Level of que": editData["Level of que"],
-        CO:             editData.CO,
-      });
-      setQuestions(prev => prev.map(q => q.id === editing.id ? { ...q, ...editData } : q));
+        CO:             editData.CO?.trim() || "",
+      };
+
+      await updateDoc(doc(db, "questions", editing.id), processedData);
+      setQuestions(prev => prev.map(q => q.id === editing.id ? { ...q, ...processedData } : q));
       setEditing(null);
-    } catch { alert("Save failed. Try again."); }
+      setEditErrors({});
+    } catch(error) {
+      console.error('Edit save error:', error);
+      alert("❌ Save failed. Please try again.");
+    }
     finally { setSaving(false); }
   };
 
@@ -348,27 +441,127 @@ export default function ManageQuestions() {
             <div style={{ padding: "22px 24px", display: "flex", flexDirection: "column", gap: "16px" }}>
 
               <div>
-                <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>Question</label>
-                <textarea value={editData.Question} onChange={e => setEditData(p => ({ ...p, Question: e.target.value }))} rows={3}
-                  style={{ ...inp, width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 }} />
+                <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                  Question {editErrors.Question && <span style={{ color: "#fca5a5", fontSize: "10px", fontWeight: "500", textTransform: "none" }}>• {editErrors.Question}</span>}
+                </label>
+                <textarea
+                  value={editData.Question}
+                  onChange={e => {
+                    const value = e.target.value;
+                    setEditData(p => ({ ...p, Question: value }));
+                    // Real-time validation for Question
+                    if (!value.trim()) {
+                      setEditErrors(p => ({ ...p, Question: "Question text is required" }));
+                    } else if (value.trim().length < 10) {
+                      setEditErrors(p => ({ ...p, Question: "Question must be at least 10 characters long" }));
+                    } else if (value.trim().length > 2000) {
+                      setEditErrors(p => ({ ...p, Question: "Question must be less than 2000 characters" }));
+                    } else {
+                      setEditErrors(p => ({ ...p, Question: undefined }));
+                    }
+                  }}
+                  rows={3}
+                  style={{
+                    ...inp,
+                    width: "100%",
+                    boxSizing: "border-box",
+                    resize: "vertical",
+                    fontFamily: "inherit",
+                    lineHeight: 1.5,
+                    border: editErrors.Question ? "1px solid rgba(239,68,68,0.5)" : "1px solid rgba(255,255,255,0.15)"
+                  }}
+                />
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
                 {[{ key: "Subject", label: "Subject" }, { key: "Department", label: "Department" }].map(({ key, label }) => (
                   <div key={key}>
-                    <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>{label}</label>
-                    <input value={editData[key]} onChange={e => setEditData(p => ({ ...p, [key]: e.target.value }))}
-                      style={{ ...inp, width: "100%", boxSizing: "border-box" }} />
+                    <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                      {label} {editErrors[key] && <span style={{ color: "#fca5a5", fontSize: "10px", fontWeight: "500", textTransform: "none" }}>• {editErrors[key]}</span>}
+                    </label>
+                    <input
+                      value={editData[key]}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setEditData(p => ({ ...p, [key]: value }));
+                        // Real-time validation
+                        if (!value.trim()) {
+                          setEditErrors(p => ({ ...p, [key]: `${label} is required` }));
+                        } else if (value.trim().length < 2) {
+                          setEditErrors(p => ({ ...p, [key]: `${label} must be at least 2 characters long` }));
+                        } else if (value.trim().length > 100) {
+                          setEditErrors(p => ({ ...p, [key]: `${label} must be less than 100 characters` }));
+                        } else {
+                          setEditErrors(p => ({ ...p, [key]: undefined }));
+                        }
+                      }}
+                      style={{
+                        ...inp,
+                        width: "100%",
+                        boxSizing: "border-box",
+                        border: editErrors[key] ? "1px solid rgba(239,68,68,0.5)" : "1px solid rgba(255,255,255,0.15)"
+                      }}
+                    />
                   </div>
                 ))}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
-                {[{ key: "Semester", label: "Semester", type: "text" }, { key: "Marks", label: "Marks", type: "number" }, { key: "CO", label: "CO", type: "text" }].map(({ key, label, type }) => (
+                {[
+                  { key: "Semester", label: "Semester", type: "text" },
+                  { key: "Marks", label: "Marks", type: "number" },
+                  { key: "CO", label: "CO", type: "text" }
+                ].map(({ key, label, type }) => (
                   <div key={key}>
-                    <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>{label}</label>
-                    <input type={type} value={editData[key]} onChange={e => setEditData(p => ({ ...p, [key]: e.target.value }))}
-                      style={{ ...inp, width: "100%", boxSizing: "border-box" }} />
+                    <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                      {label} {editErrors[key] && <span style={{ color: "#fca5a5", fontSize: "10px", fontWeight: "500", textTransform: "none" }}>• {editErrors[key]}</span>}
+                    </label>
+                    <input
+                      type={type}
+                      value={editData[key]}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setEditData(p => ({ ...p, [key]: value }));
+
+                        // Real-time validation based on field
+                        if (key === "Semester") {
+                          if (!value.trim()) {
+                            setEditErrors(p => ({ ...p, Semester: "Semester is required" }));
+                          } else if (!/^[1-8]$/.test(value.trim())) {
+                            setEditErrors(p => ({ ...p, Semester: "Semester must be a number from 1 to 8" }));
+                          } else {
+                            setEditErrors(p => ({ ...p, Semester: undefined }));
+                          }
+                        } else if (key === "Marks") {
+                          const marks = Number(value);
+                          if (!value || value === "") {
+                            setEditErrors(p => ({ ...p, Marks: "Marks is required" }));
+                          } else if (isNaN(marks)) {
+                            setEditErrors(p => ({ ...p, Marks: "Marks must be a valid number" }));
+                          } else if (marks <= 0) {
+                            setEditErrors(p => ({ ...p, Marks: "Marks must be greater than 0" }));
+                          } else if (marks > 100) {
+                            setEditErrors(p => ({ ...p, Marks: "Marks cannot exceed 100" }));
+                          } else if (!Number.isInteger(marks)) {
+                            setEditErrors(p => ({ ...p, Marks: "Marks must be a whole number" }));
+                          } else {
+                            setEditErrors(p => ({ ...p, Marks: undefined }));
+                          }
+                        } else if (key === "CO") {
+                          if (value && value.trim() && value.trim().length > 50) {
+                            setEditErrors(p => ({ ...p, CO: "CO must be less than 50 characters" }));
+                          } else {
+                            setEditErrors(p => ({ ...p, CO: undefined }));
+                          }
+                        }
+                      }}
+                      style={{
+                        ...inp,
+                        width: "100%",
+                        boxSizing: "border-box",
+                        border: editErrors[key] ? "1px solid rgba(239,68,68,0.5)" : "1px solid rgba(255,255,255,0.15)"
+                      }}
+                    />
                   </div>
                 ))}
               </div>
@@ -397,8 +590,22 @@ export default function ManageQuestions() {
                   style={{ flex: 1, padding: "12px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#94a3b8", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
                   Cancel
                 </button>
-                <button onClick={saveEdit} disabled={saving}
-                  style={{ flex: 2, padding: "12px", background: saving ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: saving ? "not-allowed" : "pointer", boxShadow: saving ? "none" : "0 4px 16px rgba(99,102,241,0.4)" }}>
+                <button
+                  onClick={saveEdit}
+                  disabled={saving || Object.values(editErrors).some(error => !!error)}
+                  style={{
+                    flex: 2, padding: "12px",
+                    background: (saving || Object.values(editErrors).some(error => !!error))
+                      ? "rgba(99,102,241,0.4)"
+                      : "linear-gradient(135deg,#6366f1,#8b5cf6)",
+                    border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700",
+                    cursor: (saving || Object.values(editErrors).some(error => !!error))
+                      ? "not-allowed"
+                      : "pointer",
+                    boxShadow: (saving || Object.values(editErrors).some(error => !!error))
+                      ? "none"
+                      : "0 4px 16px rgba(99,102,241,0.4)"
+                  }}>
                   {saving ? "Saving…" : "Save Changes"}
                 </button>
               </div>

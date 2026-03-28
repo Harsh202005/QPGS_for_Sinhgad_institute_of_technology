@@ -2,6 +2,9 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
+// 🔒 SECURITY: CSRF Protection via Firebase App Check
+import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+
 // Validate critical Firebase environment variables
 const requiredEnvVars = [
   'REACT_APP_FIREBASE_API_KEY',
@@ -30,6 +33,35 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// 🔒 SECURITY: Initialize App Check for CSRF protection
+// This validates that requests come from your app, preventing unauthorized cross-site requests
+try {
+  let appCheck = null;
+
+  if (process.env.REACT_APP_RECAPTCHA_SITE_KEY) {
+    // Production: Use reCAPTCHA v3
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(process.env.REACT_APP_RECAPTCHA_SITE_KEY),
+      isTokenAutoRefreshEnabled: true
+    });
+    console.log('🔒 Firebase App Check enabled with reCAPTCHA v3 protection');
+  } else if (process.env.REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY) {
+    // Enterprise: Use reCAPTCHA Enterprise
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(process.env.REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY),
+      isTokenAutoRefreshEnabled: true
+    });
+    console.log('🔒 Firebase App Check enabled with reCAPTCHA Enterprise protection');
+  } else {
+    // Development: Warn about missing App Check
+    console.warn('⚠️ Firebase App Check not configured. Add REACT_APP_RECAPTCHA_SITE_KEY to your .env file for CSRF protection in production.');
+    console.warn('📖 Setup guide: https://firebase.google.com/docs/app-check/web/recaptcha-provider');
+  }
+} catch (error) {
+  console.error('❌ Failed to initialize Firebase App Check:', error.message);
+  console.warn('⚠️ Continuing without App Check protection. This is acceptable for development but should be fixed for production.');
+}
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
