@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import { getAllSubjects } from "../../utils/subjectService";
 
 const card = {
   background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.1)",
@@ -59,7 +60,7 @@ export default function ManageFaculty() {
     finally { setLoading(false); }
   };
 
-  const openEdit = (u) => {
+  const openEdit = async (u) => {
     setEditing(u);
     setEditRole(u.role || "staff");
     setEditSubjects(u.assignedSubjects || []);
@@ -67,14 +68,22 @@ export default function ManageFaculty() {
     setEditActive(u.isActive !== false);
     setSubSearch("");
 
-    // Filter subjects to only those belonging to this user's department
-    const deptSubjects = [...new Set(
-      allQuestions
-        .filter(q => q.Department === u.department)
-        .map(q => q.Subject)
-        .filter(Boolean)
-    )].sort();
-    setFilteredSubjects(deptSubjects);
+    // Filter subjects to only those belonging to this user's department using hybrid approach
+    try {
+      const deptSubjects = await getAllSubjects(u.department);
+      const subjectNames = deptSubjects.map(s => s.name).sort();
+      setFilteredSubjects(subjectNames);
+    } catch (error) {
+      console.error("Error loading subjects for department:", error);
+      // Fallback to question-derived subjects
+      const deptSubjects = [...new Set(
+        allQuestions
+          .filter(q => q.Department === u.department)
+          .map(q => q.Subject)
+          .filter(Boolean)
+      )].sort();
+      setFilteredSubjects(deptSubjects);
+    }
   };
 
   const saveEdit = async () => {

@@ -3,6 +3,7 @@ import { db } from "../../firebase/config";
 import { collection, getDocs, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { FaSearch, FaTrash, FaDatabase, FaCheck, FaTimes, FaPen } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import { getAllSubjects } from "../../utils/subjectService";
 
 const ROWS_PER_PAGE = 10;
 
@@ -10,6 +11,7 @@ function ViewQuestions() {
   const me = useAuth();
 
   const [questions, setQuestions] = useState([]);
+  const [allSubjects, setAllSubjects] = useState([]); // Hybrid subjects from service
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterSubject, setFilterSubject] = useState("");
@@ -25,6 +27,7 @@ function ViewQuestions() {
   const loadQuestions = async () => {
     setLoading(true);
     try {
+      // Load questions
       const snapshot = await getDocs(collection(db, "questions"));
       const list = [];
       snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -32,8 +35,12 @@ function ViewQuestions() {
         ? list
         : list.filter(q => (me.assignedSubjects || []).includes(q.Subject));
       setQuestions(scoped);
+
+      // Load all subjects using hybrid approach
+      const subjects = await getAllSubjects();
+      setAllSubjects(subjects);
     } catch (err) {
-      alert("Failed to load questions. Please check your connection.");
+      alert("Failed to load questions and subjects. Please check your connection.");
     } finally {
       setLoading(false);
     }
@@ -90,7 +97,10 @@ function ViewQuestions() {
     }
   };
 
-  const uniqueSubjects     = [...new Set(questions.map(q => q.Subject).filter(Boolean))];
+  // Use hybrid subjects from service, filtered by user access
+  const uniqueSubjects = isPrivileged
+    ? allSubjects.map(s => s.name).filter(Boolean)
+    : allSubjects.filter(s => (me.assignedSubjects || []).includes(s.name)).map(s => s.name);
   const uniqueDifficulties = [...new Set(questions.map(q => q["Level of que"]).filter(Boolean))];
   const uniqueDepts        = [...new Set(questions.map(q => q.Department).filter(Boolean))];
 

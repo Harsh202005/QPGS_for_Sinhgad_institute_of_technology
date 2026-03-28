@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, doc, writeBatch } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import {
+  getAllSubjects,
+  createSubject,
+  deleteSubject,
+  getAllDepartments,
+  validateSubjectName
+} from "../../utils/subjectService";
 
 const card = {
   background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
@@ -36,10 +43,18 @@ export default function SubjectsManagement() {
   const me = useAuth();
 
   const [allQuestions,  setAllQuestions]  = useState([]);   // raw Firestore docs
-  const [subjectData,   setSubjectData]   = useState([]);   // computed per-subject stats
+  const [subjectData,   setSubjectData]   = useState([]);   // hybrid subject data (standalone + question-derived)
+  const [allDepartments, setAllDepartments] = useState([]); // for create modal dropdown
   const [loading,       setLoading]       = useState(true);
   const [deptFilter,    setDeptFilter]    = useState("");
   const [search,        setSearch]        = useState("");
+
+  // Create modal state
+  const [createModal, setCreateModal] = useState(false);
+  const [newSubjectName, setNewSubjectName] = useState("");
+  const [newSubjectDept, setNewSubjectDept] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
 
   // Rename modal
   const [renameTarget, setRenameTarget] = useState(null);   // { subject, dept }
@@ -64,35 +79,129 @@ export default function SubjectsManagement() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, "questions"));
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      setAllQuestions(docs);
-      computeSubjects(docs);
+      // Fetch questions for legacy operations (rename/delete questions)
+      const questionsSnap = await getDocs(collection(db, "questions"));
+      const questionDocs = questionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setAllQuestions(questionDocs);
+
+      // Fetch hybrid subjects (standalone + question-derived)
+      const subjects = await getAllSubjects();
+
+      // Fetch departments for create modal
+      const departments = await getAllDepartments();
+      setAllDepartments(departments);
+
+      // Compute enhanced subject data with stats
+      computeSubjects(subjects, questionDocs);
     } catch (e) {
       console.error(e);
-      showToast("Failed to load question bank.", "error");
+      showToast("Failed to load subject data.", "error");
     } finally {
       setLoading(false);
     }
   };
 
-  const computeSubjects = (docs) => {
-    // Group by Department + Subject
-    const map = {};
-    docs.forEach(q => {
-      const dept    = q.Department || "Unknown";
-      const subject = q.Subject    || "Unknown";
-      const key     = `${dept}||${subject}`;
-      if (!map[key]) map[key] = { dept, subject, total: 0, Easy: 0, Medium: 0, Difficult: 0, cos: new Set() };
-      map[key].total++;
+  const computeSubjects = (subjects, questionDocs) => {
+    // Build question statistics map
+    const questionStats = {};
+    questionDocs.forEach(q => {
+      const dept = q.Department || "Unknown";
+      const subject = q.Subject || "Unknown";
+      const key = `${dept}||${subject}`;
+      if (!questionStats[key]) {
+        questionStats[key] = { total: 0, Easy: 0, Medium: 0, Difficult: 0, cos: new Set() };
+      }
+      questionStats[key].total++;
       const lvl = q["Level of que"];
-      if (lvl && map[key][lvl] !== undefined) map[key][lvl]++;
-      if (q.CO) map[key].cos.add(q.CO);
+      if (lvl && questionStats[key][lvl] !== undefined) questionStats[key][lvl]++;
+      if (q.CO) questionStats[key].cos.add(q.CO);
     });
 
-    const result = Object.values(map).map(s => ({ ...s, cos: [...s.cos].sort() }));
+    // Enhance subject data with statistics
+    const result = subjects.map(subject => {
+      const key = `${subject.department}||${subject.name}`;
+      const stats = questionStats[key] || { total: 0, Easy: 0, Medium: 0, Difficult: 0, cos: new Set() };
+
+      return {
+        id: subject.id || null, // Only standalone subjects have IDs
+        dept: subject.department,
+        subject: subject.name,
+        source: subject.source,
+        total: stats.total,
+        Easy: stats.Easy,
+        Medium: stats.Medium,
+        Difficult: stats.Difficult,
+        cos: [...stats.cos].sort(),
+        createdBy: subject.createdBy || null,
+        createdAt: subject.createdAt || null
+      };
+    });
+
     result.sort((a, b) => a.dept.localeCompare(b.dept) || a.subject.localeCompare(b.subject));
     setSubjectData(result);
+  };
+
+  // ── Create new standalone subject ─────────────────────────────────────
+  const doCreateSubject = async () => {
+    // Clear any previous error
+    setCreateError("");
+
+    // Validate inputs
+    const nameError = validateSubjectName(newSubjectName);
+    if (nameError) {
+      setCreateError(nameError);
+      return;
+    }
+
+    if (!newSubjectDept.trim()) {
+      setCreateError("Please select a department");
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const createdSubject = await createSubject(
+        newSubjectName.trim(),
+        newSubjectDept,
+        me.uid || "unknown"
+      );
+
+      // Refresh data to include new subject
+      await fetchData();
+
+      // Reset form and close modal
+      setNewSubjectName("");
+      setNewSubjectDept("");
+      setCreateModal(false);
+
+      showToast(`Subject "${createdSubject.name}" created successfully in ${toTitleCase(newSubjectDept)}.`);
+    } catch (error) {
+      console.error("Create subject error:", error);
+      setCreateError(error.message || "Failed to create subject. Please try again.");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  // ── Delete standalone subject ─────────────────────────────────────────
+  const doDeleteStandaloneSubject = async (subject) => {
+    if (!subject.id) {
+      showToast("Cannot delete question-derived subject. Use rename/delete questions instead.", "error");
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await deleteSubject(subject.id);
+      await fetchData(); // Refresh data
+      showToast(`Subject "${subject.subject}" deleted successfully.`);
+      setDeleteTarget(null);
+    } catch (error) {
+      console.error("Delete subject error:", error);
+      showToast(error.message || "Failed to delete subject.", "error");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   // ── Rename all questions with this subject ─────────────────────────────
@@ -188,7 +297,24 @@ export default function SubjectsManagement() {
               {loading ? "Loading…" : `${totalSubjects} subject${totalSubjects !== 1 ? "s" : ""} · ${totalQuestions} questions`}
             </p>
           </div>
-          <button onClick={fetchData} style={{ ...inp, cursor: "pointer" }}>🔄 Refresh</button>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <button
+              onClick={() => {
+                setCreateModal(true);
+                setCreateError("");
+                setNewSubjectName("");
+                setNewSubjectDept("");
+              }}
+              style={{
+                ...inp, cursor: "pointer",
+                background: "linear-gradient(135deg,#6366f1,#8b5cf6)",
+                border: "none", color: "#fff", fontWeight: "700"
+              }}
+            >
+              ➕ Create Subject
+            </button>
+            <button onClick={fetchData} style={{ ...inp, cursor: "pointer" }}>🔄 Refresh</button>
+          </div>
         </div>
 
         {/* Stats row */}
@@ -266,7 +392,16 @@ export default function SubjectsManagement() {
                       onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)"}>
 
                       <td style={{ padding: "11px 14px" }}>
-                        <span style={{ color: "#e2e8f0", fontWeight: "700" }}>{s.subject}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span style={{ color: "#e2e8f0", fontWeight: "700" }}>{s.subject}</span>
+                          <span style={{
+                            padding: "2px 6px", borderRadius: "4px", fontSize: "9px", fontWeight: "600",
+                            background: s.source === "standalone" ? "rgba(16,185,129,0.15)" : "rgba(99,102,241,0.15)",
+                            color: s.source === "standalone" ? "#6ee7b7" : "#a5b4fc"
+                          }}>
+                            {s.source === "standalone" ? "STANDALONE" : "FROM QUESTIONS"}
+                          </span>
+                        </div>
                       </td>
 
                       <td style={{ padding: "11px 14px", color: "#94a3b8", fontSize: "12px" }}>
@@ -320,15 +455,46 @@ export default function SubjectsManagement() {
 
                       {/* Actions */}
                       <td style={{ padding: "11px 14px" }}>
-                        <div style={{ display: "flex", gap: "6px" }}>
-                          <button onClick={() => { setRenameTarget(s); setRenameVal(s.subject); }}
-                            style={{ padding: "5px 12px", background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.4)", borderRadius: "7px", color: "#a5b4fc", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>
-                            ✏ Rename
-                          </button>
-                          <button onClick={() => setDeleteTarget(s)}
-                            style={{ padding: "5px 12px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px", color: "#fca5a5", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>
-                            🗑
-                          </button>
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                          {s.source === "standalone" ? (
+                            // Standalone subject actions
+                            <>
+                              <button
+                                onClick={() => setDeleteTarget({ ...s, isStandalone: true })}
+                                style={{
+                                  padding: "5px 12px", background: "rgba(239,68,68,0.12)",
+                                  border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px",
+                                  color: "#fca5a5", fontSize: "11px", fontWeight: "700", cursor: "pointer"
+                                }}
+                              >
+                                🗑 Delete
+                              </button>
+                            </>
+                          ) : (
+                            // Question-derived subject actions
+                            <>
+                              <button
+                                onClick={() => { setRenameTarget(s); setRenameVal(s.subject); }}
+                                style={{
+                                  padding: "5px 12px", background: "rgba(99,102,241,0.2)",
+                                  border: "1px solid rgba(99,102,241,0.4)", borderRadius: "7px",
+                                  color: "#a5b4fc", fontSize: "11px", fontWeight: "700", cursor: "pointer"
+                                }}
+                              >
+                                ✏ Rename Questions
+                              </button>
+                              <button
+                                onClick={() => setDeleteTarget({ ...s, isStandalone: false })}
+                                style={{
+                                  padding: "5px 12px", background: "rgba(239,68,68,0.12)",
+                                  border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px",
+                                  color: "#fca5a5", fontSize: "11px", fontWeight: "700", cursor: "pointer"
+                                }}
+                              >
+                                🗑 Delete Questions
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -386,24 +552,105 @@ export default function SubjectsManagement() {
           <div onClick={e => e.stopPropagation()}
             style={{ background: "#0d1b4b", border: "1px solid rgba(239,68,68,0.4)", borderRadius: "16px", width: "100%", maxWidth: "440px", padding: "28px", boxShadow: "0 20px 60px rgba(0,0,0,0.7)", textAlign: "center" }}>
             <div style={{ fontSize: "44px", marginBottom: "14px" }}>⚠️</div>
-            <h3 style={{ margin: "0 0 8px", fontSize: "18px", fontWeight: "800", color: "#f1f5f9" }}>Delete Subject?</h3>
+            <h3 style={{ margin: "0 0 8px", fontSize: "18px", fontWeight: "800", color: "#f1f5f9" }}>
+              {deleteTarget.isStandalone ? "Delete Standalone Subject?" : "Delete Subject Questions?"}
+            </h3>
             <p style={{ color: "#94a3b8", fontSize: "13px", margin: "0 0 8px" }}>
-              This will permanently delete all <strong style={{ color: "#fca5a5" }}>{deleteTarget.total}</strong> questions for:
+              {deleteTarget.isStandalone
+                ? `This will permanently delete the standalone subject:`
+                : `This will permanently delete all ${deleteTarget.total} questions for:`}
             </p>
             <p style={{ color: "#e2e8f0", fontSize: "15px", fontWeight: "700", margin: "0 0 18px" }}>
               "{deleteTarget.subject}" · {toTitleCase(deleteTarget.dept)}
             </p>
             <div style={{ padding: "10px 16px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: "8px", marginBottom: "20px" }}>
-              <p style={{ color: "#fca5a5", fontSize: "13px", margin: 0, fontWeight: "600" }}>⚠ This action cannot be undone.</p>
+              <p style={{ color: "#fca5a5", fontSize: "13px", margin: 0, fontWeight: "600" }}>
+                ⚠ This action cannot be undone.
+                {deleteTarget.isStandalone && " Faculty assignments to this subject will be preserved."}
+              </p>
             </div>
             <div style={{ display: "flex", gap: "10px" }}>
               <button onClick={() => setDeleteTarget(null)} disabled={deleting}
                 style={{ flex: 1, padding: "11px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#94a3b8", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
                 Cancel
               </button>
-              <button onClick={doDelete} disabled={deleting}
-                style={{ flex: 2, padding: "11px", background: deleting ? "rgba(239,68,68,0.3)" : "linear-gradient(135deg,#ef4444,#dc2626)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: deleting ? "not-allowed" : "pointer" }}>
-                {deleting ? "Deleting…" : `Delete ${deleteTarget.total} Questions`}
+              <button
+                onClick={deleteTarget.isStandalone ? () => doDeleteStandaloneSubject(deleteTarget) : doDelete}
+                disabled={deleting}
+                style={{ flex: 2, padding: "11px", background: deleting ? "rgba(239,68,68,0.3)" : "linear-gradient(135deg,#ef4444,#dc2626)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: deleting ? "not-allowed" : "pointer" }}
+              >
+                {deleting ? "Deleting…" : deleteTarget.isStandalone ? "Delete Subject" : `Delete ${deleteTarget.total} Questions`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Create Subject Modal ── */}
+      {createModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}
+          onClick={() => !creating && setCreateModal(false)}>
+          <div onClick={e => e.stopPropagation()}
+            style={{ background: "#0d1b4b", border: "1px solid rgba(99,102,241,0.3)", borderRadius: "16px", width: "100%", maxWidth: "500px", padding: "28px", boxShadow: "0 20px 60px rgba(0,0,0,0.6)" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: "17px", fontWeight: "700", color: "#f1f5f9" }}>➕ Create New Subject</h3>
+            <p style={{ color: "#64748b", fontSize: "13px", margin: "0 0 18px" }}>
+              Create a standalone subject that can be assigned to faculty before adding questions.
+            </p>
+
+            {createError && (
+              <div style={{ padding: "10px 14px", marginBottom: "18px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", borderRadius: "8px" }}>
+                <p style={{ color: "#fca5a5", fontSize: "12px", margin: 0, fontWeight: "600" }}>⚠ {createError}</p>
+              </div>
+            )}
+
+            <div style={{ marginBottom: "16px" }}>
+              <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                Subject Name *
+              </label>
+              <input
+                autoFocus
+                type="text"
+                value={newSubjectName}
+                onChange={e => setNewSubjectName(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter") doCreateSubject();
+                  if (e.key === "Escape") setCreateModal(false);
+                }}
+                style={{
+                  ...inp, width: "100%", boxSizing: "border-box",
+                  border: createError && createError.toLowerCase().includes('name') ? "1px solid rgba(239,68,68,0.4)" : "1px solid rgba(255,255,255,0.15)"
+                }}
+                placeholder="e.g., Data Structures, Database Management..."
+              />
+            </div>
+
+            <div style={{ marginBottom: "20px" }}>
+              <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                Department *
+              </label>
+              <select
+                value={newSubjectDept}
+                onChange={e => setNewSubjectDept(e.target.value)}
+                style={{
+                  ...inp, width: "100%", boxSizing: "border-box",
+                  border: createError && createError.toLowerCase().includes('department') ? "1px solid rgba(239,68,68,0.4)" : "1px solid rgba(255,255,255,0.15)"
+                }}
+              >
+                <option value="">Select Department...</option>
+                {allDepartments.map(dept => (
+                  <option key={dept} value={dept}>{toTitleCase(dept)}</option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button onClick={() => setCreateModal(false)} disabled={creating}
+                style={{ flex: 1, padding: "11px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#94a3b8", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
+                Cancel
+              </button>
+              <button onClick={doCreateSubject} disabled={creating || !newSubjectName.trim() || !newSubjectDept.trim()}
+                style={{ flex: 2, padding: "11px", background: (creating || !newSubjectName.trim() || !newSubjectDept.trim()) ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: (creating || !newSubjectName.trim() || !newSubjectDept.trim()) ? "not-allowed" : "pointer" }}>
+                {creating ? "Creating…" : "Create Subject"}
               </button>
             </div>
           </div>

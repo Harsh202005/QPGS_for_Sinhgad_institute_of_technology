@@ -6,6 +6,7 @@ import { jsPDF } from "jspdf";
 import logo from "../../assets/sinhgad_logo.jpg";
 
 import { useAuth } from "../../context/AuthContext";
+import { getAllSubjects } from "../../utils/subjectService";
 
 const sortSems    = (arr) => [...arr].sort((a, b) => Number(a) - Number(b));
 const semLabel    = (s)   => s ? `Semester ${s}` : s;
@@ -41,6 +42,7 @@ export default function GeneratePaper() {
   const [departments, setDepartments] = useState([]);
   const [semesters,   setSemesters]   = useState([]);
   const [subjects,    setSubjects]    = useState([]);
+  const [allSubjects, setAllSubjects] = useState([]); // Hybrid subjects from service
   const [department,  setDepartment]  = useState("");
   const [semester,    setSemester]    = useState("");
   const [subject,     setSubject]     = useState("");
@@ -60,7 +62,7 @@ export default function GeneratePaper() {
   const [saving,       setSaving]       = useState(false);
   const [savedPaperId, setSavedPaperId] = useState("");
 
-  // ── Load questions + recent templates from DB ─────────────────────────
+  // ── Load questions + subjects + recent templates from DB ───────────────
   useEffect(() => {
     if (me.loading) return;
     (async () => {
@@ -71,8 +73,12 @@ export default function GeneratePaper() {
         setAllQuestions(list);
         const depts = [...new Set(list.map(q => q.Department).filter(Boolean))].sort();
         setDepartments(depts);
+
+        // Hybrid subjects
+        const subjects = await getAllSubjects();
+        setAllSubjects(subjects);
       } catch {
-        alert("Failed to load questions from database. Please refresh.");
+        alert("Failed to load data from database. Please refresh.");
       } finally {
         setLoadingQs(false);
       }
@@ -139,13 +145,14 @@ export default function GeneratePaper() {
     }
 
     if (dept && sem) {
+      // Use hybrid subjects from service instead of deriving from questions
       const mySubjects = isPrivileged ? null : (me.assignedSubjects || []);
-      const subList = [...new Set(
-        allQuestions
-          .filter(q => q.Department === dept && String(q.Semester) === sem && (mySubjects ? mySubjects.includes(q.Subject) : true))
-          .map(q => q.Subject).filter(Boolean)
-      )].sort();
-      setSubjects(subList);
+      const filteredSubjects = allSubjects
+        .filter(s => s.department === dept)
+        .filter(s => mySubjects ? mySubjects.includes(s.name) : true)
+        .map(s => s.name)
+        .sort();
+      setSubjects(filteredSubjects);
     }
 
     setGenerated([]);
@@ -180,16 +187,19 @@ export default function GeneratePaper() {
   useEffect(() => {
     if (prefilling.current) return;
     if (!department || !semester) { setSubjects([]); setSubject(""); return; }
+
+    // Use hybrid subjects from service instead of deriving from questions
     const mySubjects = isPrivileged ? null : (me.assignedSubjects || []);
-    const subs = [...new Set(
-      allQuestions
-        .filter(q => q.Department === department && String(q.Semester) === semester && (mySubjects ? mySubjects.includes(q.Subject) : true))
-        .map(q => q.Subject).filter(Boolean)
-    )].sort();
-    setSubjects(subs);
-    setSubject(prev => subs.includes(prev) ? prev : "");
+    const filteredSubjects = allSubjects
+      .filter(s => s.department === department)
+      .filter(s => mySubjects ? mySubjects.includes(s.name) : true)
+      .map(s => s.name)
+      .sort();
+
+    setSubjects(filteredSubjects);
+    setSubject(prev => filteredSubjects.includes(prev) ? prev : "");
     setGenerated([]); setSavedPaperId("");
-  }, [semester, department, allQuestions]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [semester, department, allSubjects, isPrivileged, me.assignedSubjects]);
 
   // ── Generate ──────────────────────────────────────────────────────────
   const generatePaper = async () => {
