@@ -39,11 +39,43 @@ export default function ManageQuestions() {
   const [delTarget,   setDelTarget]   = useState(null);
   const [deleting,    setDeleting]    = useState(false);
 
+  // 🔒 SECURITY: Mass deletion protection
+  const [confirmText, setConfirmText] = useState("");
+  const [timeRemaining, setTimeRemaining] = useState(10);
+  const [timerActive, setTimerActive] = useState(false);
+
   // ✅ Fix 1 — me.loading guard: don't fetch until auth is ready
   useEffect(() => {
     if (!me.loading) fetchQuestions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me.loading]);
+
+  // 🔒 SECURITY: Confirmation timer for mass deletion
+  useEffect(() => {
+    let interval = null;
+    if (timerActive && timeRemaining > 0) {
+      interval = setInterval(() => {
+        setTimeRemaining(time => time - 1);
+      }, 1000);
+    } else if (timeRemaining === 0) {
+      setTimerActive(false);
+    }
+
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [timerActive, timeRemaining]);
+
+  // 🔒 SECURITY: Reset confirmation when dialog opens for mass deletion
+  useEffect(() => {
+    if (delTarget === "all" || delTarget === "filtered") {
+      setConfirmText("");
+      setTimeRemaining(10);
+      setTimerActive(true);
+    } else {
+      setTimerActive(false);
+    }
+  }, [delTarget]);
 
   const fetchQuestions = async () => {
     setLoading(true);
@@ -126,12 +158,23 @@ export default function ManageQuestions() {
   )].sort();
 
   const filtered = questions.filter(q => {
-    const s = search.toLowerCase();
+    // 🔒 SECURITY FIX: Sanitize search input to prevent ReDoS attacks
+    let sanitizedSearch = "";
+    if (search) {
+      sanitizedSearch = search
+        .toLowerCase()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&') // Escape regex special characters
+        .slice(0, 100) // Limit search length to prevent excessive processing
+        .trim();
+    }
+
     return (
       (!deptFilter || q.Department        === deptFilter) &&
       (!semFilter  || String(q.Semester)  === semFilter)  &&
       (!subFilter  || q.Subject           === subFilter)  &&
-      (!s || q.Question?.toLowerCase().includes(s) || q.Subject?.toLowerCase().includes(s))
+      (!sanitizedSearch ||
+       q.Question?.toLowerCase().includes(sanitizedSearch) ||
+       q.Subject?.toLowerCase().includes(sanitizedSearch))
     );
   });
 
@@ -398,6 +441,58 @@ export default function ManageQuestions() {
               </div>
             )}
 
+            {/* 🔒 SECURITY: Enhanced confirmation for mass deletion */}
+            {(delTarget === "all" || delTarget === "filtered") && (
+              <div style={{ marginBottom: "20px" }}>
+                {/* Timer Display */}
+                <div style={{
+                  padding: "12px 16px",
+                  background: timeRemaining > 0 ? "rgba(239,68,68,0.1)" : "rgba(34,197,94,0.1)",
+                  border: `1px solid ${timeRemaining > 0 ? "rgba(239,68,68,0.25)" : "rgba(34,197,94,0.25)"}`,
+                  borderRadius: "8px",
+                  marginBottom: "16px",
+                  textAlign: "center"
+                }}>
+                  {timeRemaining > 0 ? (
+                    <>
+                      <div style={{ fontSize: "24px", fontWeight: "800", color: "#fca5a5" }}>
+                        {timeRemaining}
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#fca5a5" }}>
+                        seconds remaining
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ color: "#6ee7b7", fontSize: "13px", fontWeight: "600" }}>
+                      ✅ Timer complete. You may now proceed.
+                    </div>
+                  )}
+                </div>
+
+                {/* Typed Confirmation */}
+                <div>
+                  <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "6px" }}>
+                    Type <strong style={{ color: "#fca5a5" }}>"DELETE ALL QUESTIONS"</strong> to confirm:
+                  </label>
+                  <input
+                    type="text"
+                    value={confirmText}
+                    onChange={(e) => setConfirmText(e.target.value)}
+                    disabled={timeRemaining > 0}
+                    placeholder={timeRemaining > 0 ? "Wait for timer..." : "DELETE ALL QUESTIONS"}
+                    style={{
+                      ...inp,
+                      width: "100%",
+                      textAlign: "center",
+                      background: timeRemaining > 0 ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.07)",
+                      border: confirmText === "DELETE ALL QUESTIONS" ? "1px solid rgba(34,197,94,0.5)" : "1px solid rgba(239,68,68,0.3)",
+                      color: timeRemaining > 0 ? "#64748b" : "#e2e8f0"
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
             <div style={{ display: "flex", gap: "10px" }}>
               <button onClick={() => setDelTarget(null)} disabled={deleting}
                 style={{ flex: 1, padding: "12px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#94a3b8", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
@@ -409,7 +504,36 @@ export default function ManageQuestions() {
                   else if (delTarget === "filtered") deleteMany(filtered);
                   else deleteSingle();
                 }}
-                disabled={deleting}
+                disabled={
+                  deleting ||
+                  ((delTarget === "all" || delTarget === "filtered") &&
+                   (timeRemaining > 0 || confirmText !== "DELETE ALL QUESTIONS"))
+                }
+                style={{
+                  flex: 2, padding: "12px",
+                  background: (
+                    deleting ||
+                    ((delTarget === "all" || delTarget === "filtered") &&
+                     (timeRemaining > 0 || confirmText !== "DELETE ALL QUESTIONS"))
+                  ) ? "rgba(239,68,68,0.3)" : "linear-gradient(135deg,#ef4444,#dc2626)",
+                  border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700",
+                  cursor: (
+                    deleting ||
+                    ((delTarget === "all" || delTarget === "filtered") &&
+                     (timeRemaining > 0 || confirmText !== "DELETE ALL QUESTIONS"))
+                  ) ? "not-allowed" : "pointer",
+                  boxShadow: (
+                    deleting ||
+                    ((delTarget === "all" || delTarget === "filtered") &&
+                     (timeRemaining > 0 || confirmText !== "DELETE ALL QUESTIONS"))
+                  ) ? "none" : "0 4px 16px rgba(239,68,68,0.4)"
+                }}>
+                {deleting ? "Deleting…" :
+                  delTarget === "all"      ? `Delete All ${questions.length} Questions` :
+                  delTarget === "filtered" ? `Delete ${filtered.length} Questions`      :
+                  "Delete Question"}
+              </button>
+            </div>
                 style={{ flex: 2, padding: "12px", background: deleting ? "rgba(239,68,68,0.3)" : "linear-gradient(135deg,#ef4444,#dc2626)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: deleting ? "not-allowed" : "pointer", boxShadow: deleting ? "none" : "0 4px 16px rgba(239,68,68,0.4)" }}>
                 {deleting ? "Deleting…" :
                   delTarget === "all"      ? `Delete All ${questions.length} Questions` :

@@ -51,17 +51,109 @@ export default function UploadQuestions() {
 
   const parseFile = (file) => {
     if (!file) return;
+
+    // 🔒 SECURITY FIX 1: File size validation (max 5MB)
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+    if (file.size > MAX_FILE_SIZE) {
+      alert('❌ File too large. Maximum size allowed is 5MB. Please reduce file size and try again.');
+      return;
+    }
+
+    // 🔒 SECURITY FIX 2: Strict MIME type validation
+    const allowedTypes = [
+      'application/vnd.ms-excel', // .xls
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'text/csv' // .csv
+    ];
+
+    if (!allowedTypes.includes(file.type) && file.type !== '') {
+      // Some browsers don't set MIME type, so also check extension as fallback
+      const extension = file.name.toLowerCase().split('.').pop();
+      if (!['xlsx', 'xls', 'csv'].includes(extension)) {
+        alert('❌ Invalid file format. Only Excel (.xlsx, .xls) and CSV (.csv) files are allowed.');
+        return;
+      }
+    }
+
+    // 🔒 SECURITY FIX 3: Basic file name validation (prevent path traversal)
+    if (file.name.includes('..') || file.name.includes('/') || file.name.includes('\\')) {
+      alert('❌ Invalid file name. File names cannot contain path characters.');
+      return;
+    }
+
     setFileName(file.name);
     setRows([]); setMissing([]); setDone(false); setStats(null);
+
     const reader = new FileReader();
-    reader.onload = (e) => {
-      const wb   = XLSX.read(new Uint8Array(e.target.result), { type:"array" });
-      const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-      if (!json.length) { alert("File appears empty."); return; }
-      const miss = REQUIRED.filter(c => !Object.keys(json[0]).includes(c));
-      setMissing(miss);
-      setRows(json);
+
+    // 🔒 SECURITY FIX 4: Processing timeout (30 seconds)
+    const timeout = setTimeout(() => {
+      reader.abort();
+      alert('⏱️ File processing timeout. Your file may be too large or corrupted. Please try a smaller file.');
+    }, 30000);
+
+    // 🔒 SECURITY FIX 5: Enhanced error handling
+    reader.onerror = () => {
+      clearTimeout(timeout);
+      alert('❌ Error reading file. The file may be corrupted or invalid.');
     };
+
+    reader.onabort = () => {
+      clearTimeout(timeout);
+      console.warn('File reading was aborted');
+    };
+
+    reader.onload = (e) => {
+      clearTimeout(timeout);
+
+      try {
+        // 🔒 SECURITY FIX 6: Secure XLSX parsing options
+        const wb = XLSX.read(new Uint8Array(e.target.result), {
+          type: "array",
+          cellStyles: false,    // Disable potential XSS vectors
+          cellHTML: false,      // Disable HTML parsing
+          cellNF: false,        // Disable number format parsing
+          cellDates: false,     // Disable date parsing
+          bookVBA: false,       // Disable VBA/macro parsing
+          bookSST: false,       // Disable shared string table
+          cellText: false       // Disable text parsing enhancements
+        });
+
+        if (!wb.SheetNames || wb.SheetNames.length === 0) {
+          alert('❌ No worksheets found in the file. Please check your file format.');
+          return;
+        }
+
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        if (!firstSheet) {
+          alert('❌ Cannot read the first worksheet. File may be corrupted.');
+          return;
+        }
+
+        const json = XLSX.utils.sheet_to_json(firstSheet);
+
+        if (!json.length) {
+          alert("📝 File appears empty. Please ensure your file contains data rows with the required columns.");
+          return;
+        }
+
+        // 🔒 SECURITY FIX 7: Limit maximum rows processed (prevent memory exhaustion)
+        const MAX_ROWS = 10000;
+        if (json.length > MAX_ROWS) {
+          alert(`❌ File contains too many rows (${json.length}). Maximum ${MAX_ROWS} rows allowed. Please split your data into smaller files.`);
+          return;
+        }
+
+        const miss = REQUIRED.filter(c => !Object.keys(json[0]).includes(c));
+        setMissing(miss);
+        setRows(json);
+
+      } catch (err) {
+        console.error('File parsing error:', err);
+        alert('❌ Invalid file format or corrupted file. Please check your file and try again.');
+      }
+    };
+
     reader.readAsArrayBuffer(file);
   };
 
@@ -69,8 +161,11 @@ export default function UploadQuestions() {
   const handleDrop = (e) => {
     e.preventDefault(); setDragOver(false);
     const f = e.dataTransfer.files[0];
-    if (f && (f.name.endsWith(".xlsx") || f.name.endsWith(".xls") || f.name.endsWith(".csv"))) parseFile(f);
-    else alert("Please upload .xlsx, .xls or .csv");
+    if (f) {
+      parseFile(f); // Use the same secure parseFile function
+    } else {
+      alert("❌ No file detected. Please try again.");
+    }
   };
 
   const validateRow = (row) => {

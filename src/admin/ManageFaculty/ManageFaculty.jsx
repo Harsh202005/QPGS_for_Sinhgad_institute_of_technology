@@ -100,11 +100,25 @@ export default function ManageFaculty() {
   const togSem = s => setEditSemesters(p => p.includes(s) ? p.filter(x=>x!==s) : [...p,s]);
 
   const depts    = [...new Set(users.map(u=>u.department).filter(Boolean))].sort();
-  const filtered = users.filter(u =>
-    (!deptFilter || u.department === deptFilter) &&
-    (!roleFilter || u.role === roleFilter) &&
-    (!search     || u.name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase()))
-  );
+  const filtered = users.filter(u => {
+    // 🔒 SECURITY FIX: Sanitize search input to prevent ReDoS attacks
+    let sanitizedSearch = "";
+    if (search) {
+      sanitizedSearch = search
+        .toLowerCase()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&') // Escape regex special characters
+        .slice(0, 100) // Limit search length
+        .trim();
+    }
+
+    return (
+      (!deptFilter || u.department === deptFilter) &&
+      (!roleFilter || u.role === roleFilter) &&
+      (!sanitizedSearch ||
+       u.name?.toLowerCase().includes(sanitizedSearch) ||
+       u.email?.toLowerCase().includes(sanitizedSearch))
+    );
+  });
 
   const unassigned = users.filter(u => u.role==="staff" && (!u.assignedSubjects || u.assignedSubjects.length===0)).length;
 

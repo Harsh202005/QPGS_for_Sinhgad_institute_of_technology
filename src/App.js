@@ -58,6 +58,21 @@ function ProtectedRoute({ children, allowedRoles }) {
   const auth     = useAuth();
   const location = useLocation();
 
+  // Critical fix: Null check for authentication context
+  if (!auth) {
+    console.error("❌ Authentication system unavailable - AuthContext not properly initialized");
+    return (
+      <Navigate
+        to="/login"
+        state={{
+          from: location,
+          error: "Authentication system unavailable. Please refresh the page."
+        }}
+        replace
+      />
+    );
+  }
+
   if (auth.loading) return <PageSpinner />;
 
   if (!auth.uid)      return <Navigate to="/login" state={{ from: location }} replace />;
@@ -76,8 +91,10 @@ function ProtectedRoute({ children, allowedRoles }) {
 function NotFound() {
   const auth     = useAuth();
   const navigate = useNavigate();
-  const isAdmin  = auth.role === "admin" || auth.role === "hod";
-  const home     = !auth.uid ? "/" : isAdmin ? "/admin" : "/dashboard";
+
+  // Critical fix: Null check for authentication context
+  const isAdmin  = auth?.role === "admin" || auth?.role === "hod";
+  const home     = !auth?.uid ? "/" : isAdmin ? "/admin" : "/dashboard";
 
   return (
     <div style={{ minHeight:"100vh", background:"#060d1f", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", color:"#e2e8f0", fontFamily:"sans-serif", gap:"16px" }}>
@@ -87,7 +104,7 @@ function NotFound() {
       <button
         onClick={() => navigate(home)}
         style={{ padding:"12px 28px", background:"linear-gradient(135deg,#6366f1,#8b5cf6)", borderRadius:"10px", color:"#fff", fontWeight:"700", border:"none", cursor:"pointer", fontSize:"14px", boxShadow:"0 4px 16px rgba(99,102,241,0.4)" }}>
-        Go to {!auth.uid ? "Home" : isAdmin ? "Admin Panel" : "Dashboard"}
+        Go to {!auth?.uid ? "Home" : isAdmin ? "Admin Panel" : "Dashboard"}
       </button>
     </div>
   );

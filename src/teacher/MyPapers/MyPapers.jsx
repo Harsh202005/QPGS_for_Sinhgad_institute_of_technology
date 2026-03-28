@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { db } from "../../firebase/config";
 import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 import logo from "../../assets/sinhgad_logo.jpg";
 import { useAuth } from "../../context/AuthContext";
 

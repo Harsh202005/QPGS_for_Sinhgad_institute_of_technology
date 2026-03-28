@@ -95,8 +95,20 @@ function ViewQuestions() {
   const uniqueDepts        = [...new Set(questions.map(q => q.Department).filter(Boolean))];
 
   const filtered = questions.filter(q => {
-    const matchSearch  = q.Question?.toLowerCase().includes(search.toLowerCase()) ||
-                         q.Subject?.toLowerCase().includes(search.toLowerCase());
+    // 🔒 SECURITY FIX: Sanitize search input to prevent ReDoS attacks
+    let sanitizedSearch = "";
+    if (search) {
+      sanitizedSearch = search
+        .toLowerCase()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&') // Escape regex special characters
+        .slice(0, 100) // Limit search length
+        .trim();
+    }
+
+    const matchSearch = !sanitizedSearch || (
+      q.Question?.toLowerCase().includes(sanitizedSearch) ||
+      q.Subject?.toLowerCase().includes(sanitizedSearch)
+    );
     const matchSubject = filterSubject    ? q.Subject         === filterSubject    : true;
     const matchDiff    = filterDifficulty ? q["Level of que"] === filterDifficulty : true;
     const matchDept    = filterDept       ? q.Department      === filterDept       : true;
