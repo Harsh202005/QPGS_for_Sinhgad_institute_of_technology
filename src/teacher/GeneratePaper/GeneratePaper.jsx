@@ -77,29 +77,34 @@ export default function GeneratePaper() {
         setLoadingQs(false);
       }
 
-      // Recent templates — fetch last 4, scoped for staff
+      // Recent templates — fetch last 6, with better visibility for staff
       try {
         let tSnap;
         if (isPrivileged) {
-          // Admin/HOD: last 4 templates across all users
+          // Admin/HOD: last 6 templates across all users
           tSnap = await getDocs(
-            query(collection(db, "templates"), orderBy("createdAt", "desc"), limit(4))
+            query(collection(db, "templates"), orderBy("createdAt", "desc"), limit(6))
           );
         } else {
-          // Staff: their own templates only
+          // Staff: Show all recent templates (not just their own) for better discoverability
+          // In educational institutions, staff should be able to reuse good templates from colleagues
           tSnap = await getDocs(
-            query(
-              collection(db, "templates"),
-              where("createdBy", "==", me.uid),
-              orderBy("createdAt", "desc"),
-              limit(4)
-            )
+            query(collection(db, "templates"), orderBy("createdAt", "desc"), limit(6))
           );
         }
-        setRecentTemplates(tSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+
+        const templates = tSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        console.log(`📄 Found ${templates.length} recent templates for quick access`);
+        setRecentTemplates(templates);
+
+        // If no templates found, provide helpful feedback
+        if (templates.length === 0) {
+          console.log("💡 No templates found. User should create templates first in Templates section.");
+        }
       } catch (e) {
-        // Non-fatal — strip just won't show
-        console.warn("Recent templates fetch failed:", e.message);
+        // Enhanced error logging for debugging
+        console.error("❌ Recent templates fetch failed:", e.message);
+        console.log("💡 This might be due to missing Firestore security rules for 'templates' collection");
       } finally {
         setLoadingTemplates(false);
       }
@@ -490,16 +495,43 @@ export default function GeneratePaper() {
           </div>
         )}
 
-        {/* No template warning — only show if strip has no templates either */}
-        {!templateName && !loadingQs && recentTemplates.length === 0 && (
-          <div style={{ marginBottom: "20px", padding: "12px 18px", background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", borderRadius: "12px", fontSize: "13px", color: "#fde047" }}>
-            ⚠️ No template loaded. Go to <strong>Templates</strong> and click <strong>▶ Load</strong> to configure OR groups before generating.
+        {/* Enhanced no template guidance */}
+        {!templateName && !loadingQs && !loadingTemplates && recentTemplates.length === 0 && (
+          <div style={{ marginBottom: "20px", padding: "16px 20px", background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", borderRadius: "12px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
+              <span style={{ fontSize: "16px" }}>📋</span>
+              <span style={{ fontSize: "14px", fontWeight: "600", color: "#fde047" }}>No Templates Found</span>
+            </div>
+            <p style={{ fontSize: "13px", color: "#fbbf24", margin: "0 0 12px", lineHeight: 1.5 }}>
+              Templates help you quickly generate papers with predefined question groups and marks distribution.
+            </p>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <button
+                onClick={() => window.location.href = '/templates'}
+                style={{
+                  padding: "8px 16px",
+                  background: "linear-gradient(135deg,#f59e0b,#d97706)",
+                  border: "none",
+                  borderRadius: "8px",
+                  color: "#fff",
+                  fontSize: "12px",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(245,158,11,0.3)"
+                }}>
+                📝 Create Template
+              </button>
+              <span style={{ fontSize: "12px", color: "#92400e" }}>
+                or manually configure question groups below ↓
+              </span>
+            </div>
           </div>
         )}
-        {/* Softer hint when strip has templates but none is loaded */}
-        {!templateName && !loadingQs && recentTemplates.length > 0 && (
-          <div style={{ marginBottom: "20px", padding: "10px 18px", background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.15)", borderRadius: "12px", fontSize: "13px", color: "#64748b" }}>
-            👆 Click a template above to quick-load it, or go to <strong style={{ color: "#a5b4fc" }}>Templates</strong> to create a new one.
+
+        {/* Improved hint when templates exist but none loaded */}
+        {!templateName && !loadingQs && !loadingTemplates && recentTemplates.length > 0 && (
+          <div style={{ marginBottom: "20px", padding: "12px 18px", background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.15)", borderRadius: "12px", fontSize: "13px", color: "#64748b" }}>
+            <span style={{ color: "#a5b4fc" }}>💡 Quick tip:</span> Click a template above to instantly load it, or <strong style={{ color: "#a5b4fc" }}>manually configure</strong> question groups below.
           </div>
         )}
 
