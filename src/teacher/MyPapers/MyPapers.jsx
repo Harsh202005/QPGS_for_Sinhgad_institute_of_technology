@@ -104,6 +104,9 @@ export default function MyPapers() {
     const pdoc = new jsPDF();
     const L = 15, R = 195, CW = R - L;
 
+    // 🔧 OPTIMIZED: Better page space utilization - use almost full A4 height
+    const MAX_Y = 289; // Use 289 instead of 275-280 for better space utilization
+
     // Header
     pdoc.addImage(logo, "JPEG", L, 8, 32, 32);
     pdoc.setFontSize(11); pdoc.setFont(undefined, "bold");
@@ -140,9 +143,6 @@ export default function MyPapers() {
       y += 22;
 
       groups.forEach((g) => {
-        // 🔧 OPTIMIZED: Better space calculation - use more of the page
-        const MAX_Y = 289; // Use 289 instead of 275-280 for better space utilization
-
         // Calculate actual height needed for this question group
         let groupHeight = 16; // Base height for question number and spacing
 
