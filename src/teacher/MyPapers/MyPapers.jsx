@@ -140,8 +140,32 @@ export default function MyPapers() {
       y += 22;
 
       groups.forEach((g) => {
-        const estimatedH = (g.sideA.length + g.sideB.length) * 16 + 30;
-        if (y + estimatedH > 275) { pdoc.addPage(); y = 20; }
+        // 🔧 OPTIMIZED: Better space calculation - use more of the page
+        const MAX_Y = 289; // Use 289 instead of 275-280 for better space utilization
+
+        // Calculate actual height needed for this question group
+        let groupHeight = 16; // Base height for question number and spacing
+
+        g.sideA.forEach(sq => {
+          const lines = pdoc.splitTextToSize(sq.question, CW - 30);
+          groupHeight += Math.max(8, lines.length * 5.5) + 2;
+        });
+
+        groupHeight += 10; // OR section
+        groupHeight += 6; // Side B header
+
+        g.sideB.forEach(sq => {
+          const lines = pdoc.splitTextToSize(sq.question, CW - 30);
+          groupHeight += Math.max(8, lines.length * 5.5) + 2;
+        });
+
+        groupHeight += 10; // Bottom spacing
+
+        // Check if entire group fits, if not start new page
+        if (y + groupHeight > MAX_Y) {
+          pdoc.addPage();
+          y = 20;
+        }
 
         // Side A
         pdoc.setFontSize(10); pdoc.setFont(undefined, "bold");
@@ -150,7 +174,8 @@ export default function MyPapers() {
         g.sideA.forEach((sq) => {
           const lines = pdoc.splitTextToSize(sq.question, CW - 30);
           const rowH  = Math.max(8, lines.length * 5.5);
-          if (y + rowH > 280) { pdoc.addPage(); y = 20; }
+          // 🔧 OPTIMIZED: Use better threshold for individual questions
+          if (y + rowH > MAX_Y) { pdoc.addPage(); y = 20; }
           pdoc.setFont(undefined, "bold"); pdoc.setFontSize(9.5);
           pdoc.text(sq.subLabel, L + 6, y);
           pdoc.setFont(undefined, "normal");
@@ -162,7 +187,8 @@ export default function MyPapers() {
 
         // OR divider
         y += 3;
-        if (y > 280) { pdoc.addPage(); y = 20; }
+        // 🔧 OPTIMIZED: Better space check for OR section
+        if (y + 7 > MAX_Y) { pdoc.addPage(); y = 20; }
         pdoc.setFont(undefined, "bold"); pdoc.setFontSize(10);
         pdoc.setTextColor(60, 60, 180);
         pdoc.text("OR", 105, y, { align: "center" });
@@ -176,7 +202,8 @@ export default function MyPapers() {
         g.sideB.forEach((sq) => {
           const lines = pdoc.splitTextToSize(sq.question, CW - 30);
           const rowH  = Math.max(8, lines.length * 5.5);
-          if (y + rowH > 280) { pdoc.addPage(); y = 20; }
+          // 🔧 OPTIMIZED: Use better threshold for individual questions
+          if (y + rowH > MAX_Y) { pdoc.addPage(); y = 20; }
           pdoc.setFont(undefined, "bold"); pdoc.setFontSize(9.5);
           pdoc.text(sq.subLabel, L + 6, y);
           pdoc.setFont(undefined, "normal");
@@ -204,13 +231,15 @@ export default function MyPapers() {
 
       Object.entries(bySection).forEach(([sec, qs], sIdx) => {
         const meta = sectionMeta[sec];
-        if (y > 265) { pdoc.addPage(); y = 20; }
+        // 🔧 OPTIMIZED: Use better page height threshold for legacy format
+        if (y > 285) { pdoc.addPage(); y = 20; } // Use 285 instead of 265
         pdoc.setFontSize(11); pdoc.setFont(undefined, "bold");
         pdoc.text(`Section ${sec} — Attempt Any ${meta?.attempt || qs.length}`, L, y);
         y += 8;
         pdoc.setFont(undefined, "normal"); pdoc.setFontSize(9);
         qs.forEach((q, i) => {
-          if (y > 270) { pdoc.addPage(); y = 20; }
+          // 🔧 OPTIMIZED: Use better page height threshold
+          if (y > 285) { pdoc.addPage(); y = 20; } // Use 285 instead of 270
           const lines = pdoc.splitTextToSize(q.question || "", CW - 30);
           const rowH  = Math.max(8, lines.length * 5.5);
           pdoc.text(`Q${sIdx + 1}${String.fromCharCode(97 + i)}`, L, y);
