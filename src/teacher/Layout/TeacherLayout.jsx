@@ -109,8 +109,13 @@ export default function TeacherLayout({ children }) {
       }}>
 
         {/* Logo */}
-        <div style={{ padding: "0 8px 28px", borderBottom: "1px solid rgba(255,255,255,0.07)", flexShrink: 0 }}>
-          <img src={logo} alt="QPGS" style={{ height: "36px", objectFit: "contain" }} />
+        <div style={{ padding: "0 8px 20px", borderBottom: "1px solid rgba(255,255,255,0.07)", flexShrink: 0 }}>
+          <img src={logo} alt="QPGS" style={{
+            height: "34px",
+            objectFit: "contain",
+            display: "block",
+            filter: "brightness(1.1)",
+          }} />
         </div>
 
         {/* Nav */}

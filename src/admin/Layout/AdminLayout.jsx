@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { signOut, getAuth } from "firebase/auth";
 import { useAuth } from "../../context/AuthContext";
+import logo from "../../assets/LOGO.png";
 import { FaHome, FaUsers, FaCheckCircle, FaClipboardList, FaBook, FaChartBar, FaFileAlt, FaCog, FaBookOpen, FaSignOutAlt } from "react-icons/fa";
 import { GlobalSearchWrapper } from "../../components/GlobalSearch";
 
@@ -42,32 +43,65 @@ export default function AdminLayout({ children }) {
       fontFamily:"'Segoe UI',system-ui,sans-serif", color:"#e2e8f0" }}>
 
       {/* Sidebar */}
-      <aside style={{ width:"230px", flexShrink:0, display:"flex", flexDirection:"column",
+      <aside style={{ width:"240px", flexShrink:0, display:"flex", flexDirection:"column",
         background:"rgba(255,255,255,0.04)", borderRight:"1px solid rgba(255,255,255,0.08)",
-        backdropFilter:"blur(16px)", padding:"24px 14px", height:"100vh", boxSizing:"border-box" }}>
+        backdropFilter:"blur(16px)", padding:"0", height:"100vh", boxSizing:"border-box" }}>
+
+        {/* Logo */}
+        <div style={{
+          padding:"20px 20px 16px",
+          borderBottom:"1px solid rgba(255,255,255,0.07)",
+          flexShrink:0,
+        }}>
+          <img src={logo} alt="QPGS" style={{
+            height:"34px",
+            objectFit:"contain",
+            display:"block",
+            filter:"brightness(1.1)",
+          }} />
+        </div>
 
         {/* User info */}
-        <div style={{ padding:"0 8px 20px", borderBottom:"1px solid rgba(255,255,255,0.07)", marginBottom:"20px" }}>
-          <div style={{ width:"40px", height:"40px", borderRadius:"50%",
+        <div style={{
+          padding:"16px 20px",
+          borderBottom:"1px solid rgba(255,255,255,0.07)",
+          flexShrink:0,
+          display:"flex",
+          alignItems:"center",
+          gap:"12px",
+        }}>
+          <div style={{
+            width:"36px", height:"36px", borderRadius:"50%",
             background:"linear-gradient(135deg,#6366f1,#8b5cf6)",
             display:"flex", alignItems:"center", justifyContent:"center",
-            fontSize:"16px", fontWeight:"700", marginBottom:"10px" }}>
+            fontSize:"14px", fontWeight:"700", flexShrink:0,
+            boxShadow:"0 2px 8px rgba(99,102,241,0.3)",
+          }}>
             {me.name?.charAt(0)?.toUpperCase() || "A"}
           </div>
-          <p style={{ margin:"0 0 4px", fontSize:"13px", fontWeight:"700", color:"#e2e8f0",
-            maxWidth:"180px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-            {me.name || "Admin"}
-          </p>
-          <span style={{ padding:"2px 10px", borderRadius:"20px", fontSize:"10px", fontWeight:"700",
-            background:badge.bg, color:badge.color, border:`1px solid ${badge.border}`, textTransform:"uppercase" }}>
-            {badge.label}
-          </span>
+          <div style={{ minWidth:0, flex:1 }}>
+            <p style={{
+              margin:0, fontSize:"13px", fontWeight:"600", color:"#e2e8f0",
+              overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
+              lineHeight:"1.3",
+            }}>
+              {me.name || "Admin"}
+            </p>
+            <span style={{
+              display:"inline-block", marginTop:"3px",
+              padding:"1px 8px", borderRadius:"20px", fontSize:"9px", fontWeight:"700",
+              background:badge.bg, color:badge.color, border:`1px solid ${badge.border}`,
+              textTransform:"uppercase", letterSpacing:"0.05em",
+            }}>
+              {badge.label}
+            </span>
+          </div>
         </div>
 
         {/* Nav links */}
-        <nav style={{ flex:1, overflowY:"auto" }}>
-          <p style={{ fontSize:"10px", fontWeight:"700", color:"#334155",
-            textTransform:"uppercase", letterSpacing:"0.1em", padding:"0 10px", marginBottom:"8px" }}>
+        <nav style={{ flex:1, overflowY:"auto", padding:"16px 12px" }}>
+          <p style={{ fontSize:"10px", fontWeight:"700", color:"#475569",
+            textTransform:"uppercase", letterSpacing:"0.1em", padding:"0 10px", marginBottom:"10px", marginTop:0 }}>
             Admin Panel
           </p>
           <ul style={{ listStyle:"none", margin:0, padding:0, display:"flex", flexDirection:"column", gap:"3px" }}>
@@ -85,7 +119,7 @@ export default function AdminLayout({ children }) {
                     boxShadow: active ? "0 4px 12px rgba(99,102,241,0.25)" : "none",
                     transition:"all 0.15s",
                   }}>
-                    <span>{icon}</span>
+                    <span style={{ fontSize:"13px", opacity: active ? 1 : 0.7 }}>{icon}</span>
                     {label}
                     {active && <span style={{ marginLeft:"auto", width:"6px", height:"6px", borderRadius:"50%", background:"#a5b4fc" }} />}
                   </Link>
@@ -96,12 +130,13 @@ export default function AdminLayout({ children }) {
         </nav>
 
         {/* Logout */}
-        <div style={{ paddingTop:"16px", borderTop:"1px solid rgba(255,255,255,0.07)" }}>
+        <div style={{ padding:"12px 12px 20px", borderTop:"1px solid rgba(255,255,255,0.07)", flexShrink:0 }}>
           <button onClick={handleLogout}
             style={{ display:"flex", alignItems:"center", gap:"10px", width:"100%",
               padding:"10px 12px", borderRadius:"10px", fontSize:"13px",
               color: busy ? "#64748b" : "#f87171", background:"transparent",
-              border:"1px solid transparent", cursor: busy ? "not-allowed" : "pointer", fontWeight:"500" }}>
+              border:"1px solid transparent", cursor: busy ? "not-allowed" : "pointer", fontWeight:"500",
+              transition:"all 0.15s" }}>
             <FaSignOutAlt /> {busy ? "Logging out…" : "Logout"}
           </button>
         </div>
