@@ -102,7 +102,6 @@ export async function generateQuestionsAI(params) {
     totalQuestions,
     easyPct,
     mediumPct,
-    difficultPct,
     defaultMarks,
   } = params;
 
