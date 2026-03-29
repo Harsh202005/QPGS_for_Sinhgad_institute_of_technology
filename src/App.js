@@ -24,6 +24,7 @@ const MySubmissions   = lazy(() => import("./teacher/MySubmissions/MySubmissions
 const Templates       = lazy(() => import("./teacher/templates/Templates"));
 const Subjects        = lazy(() => import("./teacher/Subjects/Subjects"));
 const TeacherSettings = lazy(() => import("./teacher/settings/Teachersettings"));
+const SyllabusAI      = lazy(() => import("./teacher/SyllabusAI/SyllabusAI"));
 
 // Lazy-loaded admin pages
 const AdminLayout          = lazy(() => import("./admin/Layout/AdminLayout"));
@@ -135,6 +136,7 @@ function AppRoutes() {
         <Route path="/templates"        element={<ProtectedRoute allowedRoles={STAFF}><TeacherPage component={Templates} /></ProtectedRoute>} />
         <Route path="/subjects"         element={<ProtectedRoute allowedRoles={STAFF}><TeacherPage component={Subjects} /></ProtectedRoute>} />
         <Route path="/settings"         element={<ProtectedRoute allowedRoles={STAFF}><TeacherPage component={TeacherSettings} /></ProtectedRoute>} />
+        <Route path="/syllabus-ai"      element={<ProtectedRoute allowedRoles={STAFF}><TeacherPage component={SyllabusAI} /></ProtectedRoute>} />
 
         {/* ── Admin ── */}
         <Route path="/admin"                    element={<ProtectedRoute allowedRoles={ADMIN}><AdminPage component={AdminDashboard} /></ProtectedRoute>} />

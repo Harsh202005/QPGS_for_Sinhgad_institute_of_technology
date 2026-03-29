@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useRef, useEffect } from "react";
 import logo from "../../assets/LOGO.png";
+import { motion } from "framer-motion";
 
 export default function About() {
   const canvasRef = useRef(null);
@@ -220,15 +221,21 @@ export default function About() {
             })()}
 
             {/* Remaining 3 members in a grid */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "20px" }}>
+            <motion.div
+              style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "20px" }}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
+            >
               {team.slice(1).map((member) => {
                 const bc = badgeColors[member.badge];
                 const ag = avatarGradients[member.badge];
                 return (
-                  <div key={member.name}
-                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "20px", padding: "28px", backdropFilter: "blur(16px)", position: "relative", overflow: "hidden", transition: "all 0.2s" }}
-                    onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.borderColor = "rgba(99,102,241,0.25)"; e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = "0 12px 40px rgba(0,0,0,0.3)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
+                  <motion.div key={member.name}
+                    variants={{ hidden: { opacity: 0, y: 24 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.4, 0, 0.2, 1] } } }}
+                    whileHover={{ y: -6, boxShadow: "0 16px 48px rgba(0,0,0,0.35)", borderColor: "rgba(79,70,229,0.3)" }}
+                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "20px", padding: "28px", backdropFilter: "blur(16px)", position: "relative", overflow: "hidden", transition: "background 0.2s" }}>
 
                     {/* Subtle glow per badge color */}
                     <div style={{ position: "absolute", top: "-40px", right: "-40px", width: "140px", height: "140px", background: `radial-gradient(circle,${bc.bg} 0%,transparent 70%)`, pointerEvents: "none" }} />
@@ -259,10 +266,10 @@ export default function About() {
                         ))}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
           </div>
         </section>
 

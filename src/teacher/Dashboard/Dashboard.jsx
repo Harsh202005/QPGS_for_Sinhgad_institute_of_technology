@@ -4,10 +4,19 @@ import { collection, getDocs, query, orderBy } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { FaFileAlt, FaBook, FaPlus, FaUpload, FaClock } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import { motion } from "framer-motion";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Legend,
 } from "recharts";
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 18 },
+  visible: (i = 0) => ({
+    opacity: 1, y: 0,
+    transition: { duration: 0.4, delay: i * 0.07, ease: [0.4, 0, 0.2, 1] },
+  }),
+};
 
 // ── Constants outside component — not recreated on every render ──────────
 const card = {
@@ -168,7 +177,7 @@ function Dashboard() {
   // ✅ Fixed: render guard — don't show staff UI to admins during auth load
   if (me.loading) {
     return (
-      <div style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", fontFamily:"'Segoe UI',system-ui,sans-serif" }}>
+      <div style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", fontFamily:"'Inter','Segoe UI',system-ui,sans-serif" }}>
         <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
         <Skeleton h="32px" w="260px" />
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:"14px" }}>
@@ -180,11 +189,14 @@ function Dashboard() {
   }
 
   return (
-    <div style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", overflowY:"auto", boxSizing:"border-box", fontFamily:"'Segoe UI',system-ui,sans-serif", color:"#e2e8f0" }}>
+    <motion.div
+      initial="hidden" animate="visible"
+      variants={{ visible: { transition: { staggerChildren: 0.06 } } }}
+      style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", overflowY:"auto", boxSizing:"border-box", fontFamily:"'Inter','Segoe UI',system-ui,sans-serif", color:"#e2e8f0" }}>
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} } @keyframes spin { to{transform:rotate(360deg)} }`}</style>
 
       {/* ── Header ── */}
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+      <motion.div variants={fadeUp} style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
         <div>
           <h1 style={{ fontSize:"26px", fontWeight:"800", color:"#f1f5f9", margin:0, letterSpacing:"-0.02em" }}>
             Welcome back,{" "}
@@ -200,7 +212,7 @@ function Dashboard() {
           <FaClock size={12} />
           {new Date().toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" })}
         </div>
-      </div>
+      </motion.div>
 
       {/* ── No subjects warning ── */}
       {noSubjects && (
@@ -215,8 +227,9 @@ function Dashboard() {
           { label: isPrivileged ? "Total Papers"    : "My Papers",    value: papersCount,    icon:"📄", color:"#a5b4fc" },
           { label: isPrivileged ? "Total Questions" : "My Questions", value: questionsCount, icon:"❓", color:"#6ee7b7" },
           { label: "My Subjects", value: isPrivileged ? subjectStats.length : (me.assignedSubjects?.length ?? 0), icon:"📚", color:"#fde047" },
-        ].map(({ label, value, icon, color }) => (
-          <div key={label} style={{ ...card, padding:"18px 22px", display:"flex", alignItems:"center", gap:"16px" }}>
+        ].map(({ label, value, icon, color }, i) => (
+          <motion.div key={label} variants={fadeUp} custom={i} style={{ ...card, padding:"18px 22px", display:"flex", alignItems:"center", gap:"16px", borderRadius:"14px", transition:"box-shadow 0.2s" }}
+            whileHover={{ y: -2, boxShadow: "0 8px 32px rgba(0,0,0,0.35)" }}>
             <div style={{ fontSize:"28px", lineHeight:1 }}>{icon}</div>
             <div style={{ flex:1 }}>
               <p style={{ margin:0, fontSize:"11px", color:"#64748b", fontWeight:"700", textTransform:"uppercase", letterSpacing:"0.07em" }}>{label}</p>
@@ -226,7 +239,7 @@ function Dashboard() {
                 : <p style={{ margin:"4px 0 0", fontSize:"28px", fontWeight:"800", color, lineHeight:1 }}>{value ?? 0}</p>
               }
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
@@ -385,7 +398,7 @@ function Dashboard() {
         </div>
       </div>
 
-    </div>
+    </motion.div>
   );
 }
 

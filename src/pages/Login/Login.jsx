@@ -5,6 +5,17 @@ import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
 import logo from "../../assets/LOGO.png";
+import { motion } from "framer-motion";
+
+// ── Animation variants ──────────────────────────────────────────────────
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
+};
+const itemVariants = {
+  hidden:   { opacity: 0, y: 16 },
+  visible:  { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.4, 0, 0.2, 1] } },
+};
 
 export default function Login() {
   const [email,    setEmail]    = useState("");
@@ -74,52 +85,73 @@ export default function Login() {
     }
   };
 
-  const input = {
-    width: "100%", padding: "12px 16px",
-    background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
-    borderRadius: "10px", color: "#e2e8f0", fontSize: "14px",
-    outline: "none", boxSizing: "border-box", transition: "border-color 0.2s",
-  };
-
   return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #060d1f 0%, #0a1628 50%, #0d1f3c 100%)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Segoe UI', system-ui, sans-serif", padding: "24px", position: "relative", overflow: "hidden" }}>
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(160deg, #030711 0%, #0a1628 40%, #0f172a 70%, #0a1628 100%)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontFamily: "'Inter','Segoe UI',system-ui,-apple-system,sans-serif",
+      padding: "24px", position: "relative", overflow: "hidden",
+    }}>
 
-      <div style={{ position: "fixed", top: "-120px", left: "-120px", width: "500px", height: "500px", background: "radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)", pointerEvents: "none" }} />
-      <div style={{ position: "fixed", bottom: "-80px", right: "-80px", width: "400px", height: "400px", background: "radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
+      {/* Background glows */}
+      <div style={{ position: "fixed", top: "-140px", left: "-140px", width: "560px", height: "560px", background: "radial-gradient(circle, rgba(79,70,229,0.12) 0%, transparent 65%)", pointerEvents: "none" }} />
+      <div style={{ position: "fixed", bottom: "-100px", right: "-100px", width: "480px", height: "480px", background: "radial-gradient(circle, rgba(124,58,237,0.10) 0%, transparent 65%)", pointerEvents: "none" }} />
 
-      <div style={{ width: "100%", maxWidth: "440px", position: "relative", zIndex: 1 }}>
+      <motion.div
+        variants={containerVariants}
+        initial="hidden"
+        animate="visible"
+        style={{ width: "100%", maxWidth: "420px", position: "relative", zIndex: 1 }}
+      >
 
-        {/* Logo — FIX: flex centering instead of textAlign for reliable image centering */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "32px" }}>
+        {/* Logo */}
+        <motion.div variants={itemVariants} style={{ display: "flex", flexDirection: "column", alignItems: "center", marginBottom: "28px" }}>
           <Link to="/" style={{ display: "flex", justifyContent: "center" }}>
-            <img src={logo} alt="QPGS" style={{ height: "64px", objectFit: "contain", cursor: "pointer" }} />
+            <img src={logo} alt="QPGS" style={{ height: "60px", objectFit: "contain", cursor: "pointer" }} />
           </Link>
-          <p style={{ color: "#475569", fontSize: "13px", margin: "10px 0 0" }}>Developed For Sinhgad Institute of Technology,Lonavala</p>
-        </div>
+          <p style={{ color: "#334155", fontSize: "12.5px", margin: "10px 0 0", letterSpacing: "0.02em" }}>
+            Sinhgad Institute of Technology, Lonavala
+          </p>
+        </motion.div>
 
         {/* Card */}
-        <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.09)", borderRadius: "20px", padding: "36px", backdropFilter: "blur(20px)" }}>
+        <motion.div variants={itemVariants} style={{
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.09)",
+          borderRadius: "20px", padding: "36px",
+          backdropFilter: "blur(24px)", WebkitBackdropFilter: "blur(24px)",
+          boxShadow: "0 8px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.04)",
+        }}>
 
-          <h2 style={{ margin: "0 0 6px", fontSize: "22px", fontWeight: "800", color: "#f1f5f9", letterSpacing: "-0.02em" }}>Welcome back</h2>
-          <p style={{ margin: "0 0 16px", color: "#475569", fontSize: "13px" }}>Sign in to your QPGS account</p>
+          <h2 style={{ margin: "0 0 4px", fontSize: "22px", fontWeight: "800", color: "#F1F5F9", letterSpacing: "-0.02em" }}>
+            Welcome back
+          </h2>
+          <p style={{ margin: "0 0 20px", color: "#475569", fontSize: "13px", lineHeight: 1.5 }}>
+            Sign in to your QPGS account
+          </p>
 
           {justRegistered && (
-            <div style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: "8px", padding: "10px 14px", fontSize: "13px", color: "#6ee7b7", marginBottom: "16px" }}>
+            <div style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: "10px", padding: "10px 14px", fontSize: "13px", color: "#6EE7B7", marginBottom: "18px", lineHeight: 1.5 }}>
               ✅ Account created! Your admin will assign your subjects before you can get started.
             </div>
           )}
 
           {/* Role Tabs */}
-          <div style={{ display: "flex", background: "rgba(255,255,255,0.04)", borderRadius: "10px", padding: "4px", marginBottom: "24px" }}>
+          <div style={{ display: "flex", background: "rgba(255,255,255,0.04)", borderRadius: "11px", padding: "4px", marginBottom: "22px", border: "1px solid rgba(255,255,255,0.07)" }}>
             {[
-              { key: "staff", label: "👨‍🏫 Staff"     },
-              { key: "admin", label: "🔐 Admin / HOD" },
+              { key: "staff", label: "👨‍🏫  Staff"      },
+              { key: "admin", label: "🔐  Admin / HOD" },
             ].map(({ key, label }) => (
               <button key={key} onClick={() => { setLoginAs(key); setError(""); }}
-                style={{ flex: 1, padding: "9px", borderRadius: "7px", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "700", transition: "all 0.2s",
-                  background: loginAs === key ? "linear-gradient(135deg,#6366f1,#8b5cf6)" : "transparent",
-                  color:      loginAs === key ? "#fff" : "#64748b",
-                  boxShadow:  loginAs === key ? "0 4px 12px rgba(99,102,241,0.35)" : "none",
+                style={{
+                  flex: 1, padding: "9px", borderRadius: "8px", border: "none",
+                  cursor: "pointer", fontSize: "13px", fontWeight: "600",
+                  transition: "all 0.2s ease",
+                  background: loginAs === key ? "linear-gradient(135deg,#4F46E5,#7C3AED)" : "transparent",
+                  color:      loginAs === key ? "#fff" : "#64748B",
+                  boxShadow:  loginAs === key ? "0 3px 12px rgba(79,70,229,0.35)" : "none",
+                  fontFamily: "inherit",
                 }}>
                 {label}
               </button>
@@ -129,58 +161,75 @@ export default function Login() {
           <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
 
             <div>
-              <label style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: "6px" }}>Email Address</label>
+              <label style={{ fontSize: "11px", fontWeight: "700", color: "#475569", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: "7px" }}>
+                Email Address
+              </label>
               <input type="email" placeholder="you@example.com" value={email}
-                onChange={e => { setEmail(e.target.value); setError(""); }} style={input}
-                onFocus={e => e.target.style.borderColor = "rgba(99,102,241,0.6)"}
-                onBlur={e  => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+                onChange={e => { setEmail(e.target.value); setError(""); }}
+                style={{ width: "100%", padding: "11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#F1F5F9", fontSize: "14px", outline: "none", boxSizing: "border-box", fontFamily: "inherit", transition: "border-color 0.2s" }}
+                onFocus={e => { e.target.style.borderColor = "rgba(79,70,229,0.6)"; e.target.style.boxShadow = "0 0 0 3px rgba(79,70,229,0.12)"; }}
+                onBlur={e  => { e.target.style.borderColor = "rgba(255,255,255,0.1)"; e.target.style.boxShadow = "none"; }}
               />
             </div>
 
             <div>
-              <label style={{ fontSize: "12px", fontWeight: "600", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.06em", display: "block", marginBottom: "6px" }}>Password</label>
+              <label style={{ fontSize: "11px", fontWeight: "700", color: "#475569", textTransform: "uppercase", letterSpacing: "0.08em", display: "block", marginBottom: "7px" }}>
+                Password
+              </label>
               <div style={{ position: "relative" }}>
                 <input type={showPass ? "text" : "password"} placeholder="••••••••" value={password}
                   onChange={e => { setPassword(e.target.value); setError(""); }}
-                  style={{ ...input, paddingRight: "44px" }}
-                  onFocus={e => e.target.style.borderColor = "rgba(99,102,241,0.6)"}
-                  onBlur={e  => e.target.style.borderColor = "rgba(255,255,255,0.1)"}
+                  style={{ width: "100%", padding: "11px 44px 11px 14px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", color: "#F1F5F9", fontSize: "14px", outline: "none", boxSizing: "border-box", fontFamily: "inherit", transition: "border-color 0.2s" }}
+                  onFocus={e => { e.target.style.borderColor = "rgba(79,70,229,0.6)"; e.target.style.boxShadow = "0 0 0 3px rgba(79,70,229,0.12)"; }}
+                  onBlur={e  => { e.target.style.borderColor = "rgba(255,255,255,0.1)"; e.target.style.boxShadow = "none"; }}
                 />
                 <button type="button" onClick={() => setShowPass(p => !p)}
-                  style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#475569", fontSize: "16px" }}>
+                  style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#475569", fontSize: "16px", lineHeight: 1, padding: 0 }}>
                   {showPass ? "🙈" : "👁"}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div style={{ background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "8px", padding: "10px 14px", fontSize: "13px", color: "#fca5a5" }}>
+              <motion.div
+                initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+                style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "9px", padding: "10px 14px", fontSize: "13px", color: "#FCA5A5", lineHeight: 1.5 }}>
                 ⚠️ {error}
-              </div>
+              </motion.div>
             )}
 
-            <button type="submit" disabled={loading}
-              style={{ padding: "13px", background: loading ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: loading ? "not-allowed" : "pointer", boxShadow: loading ? "none" : "0 6px 20px rgba(99,102,241,0.4)", transition: "all 0.2s", marginTop: "4px" }}>
+            <motion.button
+              type="submit" disabled={loading}
+              whileHover={!loading ? { y: -1, boxShadow: "0 6px 28px rgba(79,70,229,0.45)" } : {}}
+              whileTap={!loading ? { scale: 0.98 } : {}}
+              style={{
+                padding: "13px", fontFamily: "inherit",
+                background: loading ? "rgba(79,70,229,0.35)" : "linear-gradient(135deg,#4F46E5,#7C3AED)",
+                border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px",
+                fontWeight: "700", cursor: loading ? "not-allowed" : "pointer",
+                boxShadow: loading ? "none" : "0 4px 20px rgba(79,70,229,0.4)",
+                transition: "background 0.2s", marginTop: "4px",
+              }}>
               {loading ? "Signing in…" : `Sign in as ${loginAs === "staff" ? "Staff" : "Admin"} →`}
-            </button>
+            </motion.button>
 
           </form>
 
-          <p style={{ textAlign: "center", margin: "24px 0 0", fontSize: "13px", color: "#475569" }}>
+          <p style={{ textAlign: "center", margin: "22px 0 0", fontSize: "13px", color: "#475569", lineHeight: 1.5 }}>
             Don't have an account?{" "}
-            <Link to="/register" style={{ color: "#818cf8", fontWeight: "600", textDecoration: "none" }}>Create one →</Link>
+            <Link to="/register" style={{ color: "#818CF8", fontWeight: "600", textDecoration: "none" }}>Create one →</Link>
           </p>
 
-        </div>
+        </motion.div>
 
-        <p style={{ textAlign: "center", marginTop: "20px", fontSize: "11px", color: "#1e293b" }}>
+        <p style={{ textAlign: "center", marginTop: "20px", fontSize: "11px", color: "#1E293B", letterSpacing: "0.02em" }}>
           © {new Date().getFullYear()} QPGS · Sinhgad Technical Education Society
         </p>
-      </div>
+      </motion.div>
 
       <style>{`
         input::placeholder { color: #334155; }
-        input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #0d1b4b inset !important; -webkit-text-fill-color: #e2e8f0 !important; }
+        input:-webkit-autofill { -webkit-box-shadow: 0 0 0 30px #0d1b4b inset !important; -webkit-text-fill-color: #F1F5F9 !important; }
       `}</style>
     </div>
   );

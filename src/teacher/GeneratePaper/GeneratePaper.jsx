@@ -4,6 +4,7 @@ import { db } from "../../firebase/config";
 import { collection, getDocs, addDoc, Timestamp, query, orderBy, limit, where } from "firebase/firestore";
 import { jsPDF } from "jspdf";
 import logo from "../../assets/sinhgad_logo.jpg";
+import { motion } from "framer-motion";
 
 import { useAuth } from "../../context/AuthContext";
 import { getAllSubjects } from "../../utils/subjectService";
@@ -111,11 +112,13 @@ export default function GeneratePaper() {
         // Enhanced error logging for debugging
         console.error("❌ Recent templates fetch failed:", e.message);
         console.log("💡 This might be due to missing Firestore security rules for 'templates' collection");
+        // Show user-visible error message
+        alert("Failed to load templates. You can still generate papers manually by configuring question groups below.");
       } finally {
         setLoadingTemplates(false);
       }
     })();
-  }, [me.loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [me.loading, isPrivileged]); // Fixed: Added isPrivileged to dependencies
 
   // ── Load a template card into the form ───────────────────────────────
   const loadTemplate = (tpl) => {
@@ -181,7 +184,7 @@ export default function GeneratePaper() {
     setSemester(prev => sems.includes(prev) ? prev : "");
     setSubjects([]); setSubject("");
     setGenerated([]); setSavedPaperId("");
-  }, [department, allQuestions]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [department, allQuestions, isPrivileged, me.assignedSubjects]); // Fixed: Added missing dependencies
 
   // ── Cascade: subjects ─────────────────────────────────────────────────
   useEffect(() => {
@@ -706,18 +709,23 @@ export default function GeneratePaper() {
 
         {/* ── Actions ── */}
         <div style={{ display: "flex", gap: "14px", marginTop: "28px", alignItems: "center", flexWrap: "wrap" }}>
-          <button onClick={generatePaper} disabled={saving || groups.length === 0}
-            style={{ padding: "14px 32px", background: (saving || groups.length === 0) ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "12px", color: "#fff", fontSize: "15px", fontWeight: "700", cursor: (saving || groups.length === 0) ? "not-allowed" : "pointer", boxShadow: "0 4px 24px rgba(99,102,241,0.5)" }}>
+          <motion.button onClick={generatePaper} disabled={saving || groups.length === 0}
+            whileHover={!saving && groups.length > 0 ? { y: -2, boxShadow: "0 8px 32px rgba(79,70,229,0.55)" } : {}}
+            whileTap={!saving && groups.length > 0 ? { scale: 0.97 } : {}}
+            style={{ padding: "14px 32px", fontFamily: "inherit", background: (saving || groups.length === 0) ? "rgba(79,70,229,0.35)" : "linear-gradient(135deg,#4F46E5,#7C3AED)", border: "none", borderRadius: "12px", color: "#fff", fontSize: "15px", fontWeight: "700", cursor: (saving || groups.length === 0) ? "not-allowed" : "pointer", boxShadow: "0 4px 24px rgba(79,70,229,0.4)", transition: "background 0.2s" }}>
             {saving ? "⏳ Saving…" : "⚡ Generate Question Paper"}
-          </button>
-          <button onClick={downloadPDF} disabled={generated.length === 0}
-            style={{ padding: "14px 32px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: "12px", color: generated.length > 0 ? "#e2e8f0" : "#475569", fontSize: "15px", fontWeight: "700", cursor: generated.length > 0 ? "pointer" : "not-allowed", backdropFilter: "blur(10px)" }}>
+          </motion.button>
+          <motion.button onClick={downloadPDF} disabled={generated.length === 0 || !savedPaperId}
+            whileHover={generated.length > 0 && savedPaperId ? { y: -2, borderColor: "rgba(255,255,255,0.3)" } : {}}
+            whileTap={generated.length > 0 && savedPaperId ? { scale: 0.97 } : {}}
+            style={{ padding: "14px 32px", fontFamily: "inherit", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "12px", color: (generated.length > 0 && savedPaperId) ? "#E2E8F0" : "#475569", fontSize: "15px", fontWeight: "700", cursor: (generated.length > 0 && savedPaperId) ? "pointer" : "not-allowed", backdropFilter: "blur(10px)", transition: "all 0.2s" }}>
             ⬇ Download PDF
-          </button>
+          </motion.button>
           {savedPaperId && (
-            <div style={{ padding: "10px 18px", background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.35)", borderRadius: "10px", color: "#86efac", fontSize: "13px", fontWeight: "600" }}>
-              ✅ Saved as <span style={{ color: "#4ade80" }}>{savedPaperId}</span>
-            </div>
+            <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+              style={{ padding: "10px 18px", background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: "10px", color: "#86EFAC", fontSize: "13px", fontWeight: "600" }}>
+              ✅ Saved as <span style={{ color: "#4ADE80" }}>{savedPaperId}</span>
+            </motion.div>
           )}
         </div>
 
