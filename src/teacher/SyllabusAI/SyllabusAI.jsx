@@ -148,7 +148,6 @@ export default function SyllabusAI() {
           {STEPS.map((s, i) => {
             const done    = step > s.num;
             const active  = step === s.num;
-            const future  = step < s.num;
             return (
               <div key={s.num} style={{ display: "flex", alignItems: "center", flex: i < STEPS.length - 1 ? 1 : 0 }}>
                 <div
