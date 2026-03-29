@@ -5,7 +5,7 @@ import logo from "../../assets/LOGO.png";
 import {
   FaFileAlt, FaBook, FaLayerGroup,
   FaSignOutAlt, FaTachometerAlt,
-  FaClipboardList, FaBookOpen, FaCopy, FaCog,
+  FaClipboardList, FaBookOpen, FaCopy, FaCog, FaRobot
 } from "react-icons/fa";
 import { GlobalSearchWrapper } from "../../components/GlobalSearch";
 
@@ -57,6 +57,12 @@ const navItems = [
     label: "Settings",
     icon: <FaCog />,
     activePaths: ["/settings"],
+  },
+  {
+    path: "/syllabus-ai",
+    label: "AI from Syllabus",
+    icon: <FaRobot />,
+    activePaths: ["/syllabus-ai"],
   },
 ];
 
