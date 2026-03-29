@@ -184,7 +184,7 @@ function Dashboard() {
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} } @keyframes spin { to{transform:rotate(360deg)} }`}</style>
 
       {/* ── Header ── */}
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", paddingRight:"140px" }}>
+      <div style={{ display:"flex", flexDirection:"column", gap:"14px", alignItems:"flex-start", paddingRight:"140px" }}>
         <div>
           <h1 style={{ fontSize:"26px", fontWeight:"800", color:"#f1f5f9", margin:0, letterSpacing:"-0.02em" }}>
             Welcome back,{" "}
