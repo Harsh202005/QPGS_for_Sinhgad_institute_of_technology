@@ -37,18 +37,16 @@ const app = initializeApp(firebaseConfig);
 // 🔒 SECURITY: Initialize App Check for CSRF protection
 // This validates that requests come from your app, preventing unauthorized cross-site requests
 try {
-  let appCheck = null;
-
   if (process.env.REACT_APP_RECAPTCHA_SITE_KEY) {
     // Production: Use reCAPTCHA v3
-    appCheck = initializeAppCheck(app, {
+    initializeAppCheck(app, {
       provider: new ReCaptchaV3Provider(process.env.REACT_APP_RECAPTCHA_SITE_KEY),
       isTokenAutoRefreshEnabled: true
     });
     console.log('🔒 Firebase App Check enabled with reCAPTCHA v3 protection');
   } else if (process.env.REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY) {
     // Enterprise: Use reCAPTCHA Enterprise
-    appCheck = initializeAppCheck(app, {
+    initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(process.env.REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY),
       isTokenAutoRefreshEnabled: true
     });

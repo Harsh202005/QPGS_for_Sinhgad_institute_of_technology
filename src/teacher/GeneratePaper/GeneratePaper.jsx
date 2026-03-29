@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { db } from "../../firebase/config";
-import { collection, getDocs, addDoc, Timestamp, query, orderBy, limit, where } from "firebase/firestore";
+import { collection, getDocs, addDoc, Timestamp, query, orderBy, limit } from "firebase/firestore";
 import { jsPDF } from "jspdf";
 import logo from "../../assets/sinhgad_logo.jpg";
 
