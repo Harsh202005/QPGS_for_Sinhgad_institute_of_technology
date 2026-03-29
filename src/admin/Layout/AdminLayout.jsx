@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { signOut, getAuth } from "firebase/auth";
 import { useAuth } from "../../context/AuthContext";
 import { FaHome, FaUsers, FaCheckCircle, FaClipboardList, FaBook, FaChartBar, FaFileAlt, FaCog, FaBookOpen, FaSignOutAlt } from "react-icons/fa";
+import { GlobalSearchWrapper } from "../../components/GlobalSearch";
 
 const NAV = [
   { path: "/admin",                   label: "Dashboard",         icon: <FaHome /> },
@@ -107,7 +108,9 @@ export default function AdminLayout({ children }) {
       </aside>
 
       {/* Page content */}
-      <main style={{ flex:1, overflowY:"auto", minWidth:0 }}>
+      <main style={{ flex:1, overflowY:"auto", minWidth:0, position:"relative" }}>
+        {/* Global Search - Fixed position in top right */}
+        <GlobalSearchWrapper />
         {children}
       </main>
     </div>

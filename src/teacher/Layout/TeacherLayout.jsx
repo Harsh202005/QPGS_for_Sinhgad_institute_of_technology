@@ -7,6 +7,7 @@ import {
   FaSignOutAlt, FaTachometerAlt,
   FaClipboardList, FaBookOpen, FaCopy, FaCog,
 } from "react-icons/fa";
+import { GlobalSearchWrapper } from "../../components/GlobalSearch";
 
 const navItems = [
   {
@@ -190,7 +191,9 @@ export default function TeacherLayout({ children }) {
       </aside>
 
       {/* ── Page Content ── */}
-      <main style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
+      <main style={{ flex: 1, overflowY: "auto", minWidth: 0, position: "relative" }}>
+        {/* Global Search - Fixed position in top right */}
+        <GlobalSearchWrapper />
         {children}
       </main>
 
