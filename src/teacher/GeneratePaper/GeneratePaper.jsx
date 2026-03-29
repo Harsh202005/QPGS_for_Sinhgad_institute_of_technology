@@ -329,7 +329,8 @@ export default function GeneratePaper() {
       return false;
     };
 
-    doc.addImage(logo, "JPEG", L, 8, 32, 32);
+    // Render STES banner logo with natural wide aspect ratio
+    doc.addImage(logo, "JPEG", L, 8, 60, 25);
     doc.setFontSize(11); doc.setFont(undefined, "bold");
     doc.text("Sinhgad Technical Education Society's", 120, 16, { align: "center" });
     doc.setFontSize(15);

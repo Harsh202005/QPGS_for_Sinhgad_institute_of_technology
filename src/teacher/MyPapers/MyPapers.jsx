@@ -108,7 +108,8 @@ export default function MyPapers() {
     const MAX_Y = 289; // Use 289 instead of 275-280 for better space utilization
 
     // Header
-    pdoc.addImage(logo, "JPEG", L, 8, 32, 32);
+    // Render STES banner logo with natural wide aspect ratio
+    pdoc.addImage(logo, "JPEG", L, 8, 60, 25);
     pdoc.setFontSize(11); pdoc.setFont(undefined, "bold");
     pdoc.text("Sinhgad Technical Education Society's", 120, 16, { align: "center" });
     pdoc.setFontSize(15);
