@@ -40,6 +40,14 @@ export default function ApproveQuestions() {
   const [activeTab,  setActiveTab]  = useState("pending");
   const [selected,   setSelected]   = useState(new Set());
   const [processing, setProcessing] = useState(false);
+  const [edited,     setEdited]     = useState({}); // { id: { Question, Marks, "Level of que" } }
+
+  const handleEdit = (id, field, val) => {
+    setEdited(p => ({
+      ...p,
+      [id]: { ...(p[id] || {}), [field]: val }
+    }));
+  };
 
   const [deptFilter,    setDeptFilter]    = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
@@ -83,21 +91,38 @@ export default function ApproveQuestions() {
 
   const approveSingle = async (req) => {
     setProcessing(true);
+    // Use edited values from local state if they exist, otherwise use original
+    const e = edited[req.id] || {};
+    const finalQuestion = (e.Question ?? req.question) || "";
+    const finalMarks    = Number(e.Marks ?? req.marks) || 0;
+    const finalLevel    = e["Level of que"] || getLevel(req);
+
     try {
-      // FIX: was req.level — field is stored as "Level of que" in questionRequests
       await addDoc(collection(db, "questions"), {
         Department:     req.department   || "",
         Semester:       req.semester     || "",
         Subject:        req.subject      || "",
-        Question:       req.question     || "",
-        Marks:          req.marks        ?? 0,
-        "Level of que": getLevel(req),         // ← fixed
+        Question:       finalQuestion,
+        Marks:          finalMarks,
+        "Level of que": finalLevel,
         CO:             req.co           || "",
       });
       await updateDoc(doc(db, "questionRequests", req.id), {
-        status:"approved", reviewedBy: me.uid, reviewedAt: new Date(),
+        status:"approved", 
+        reviewedBy: me.uid, 
+        reviewedAt: new Date(),
+        // Also update the request itself with the final values used
+        question: finalQuestion,
+        marks:    finalMarks,
+        "Level of que": finalLevel,
       });
-      setRequests(prev => prev.map(r => r.id === req.id ? { ...r, status:"approved" } : r));
+      setRequests(prev => prev.map(r => r.id === req.id ? { 
+        ...r, 
+        status:"approved",
+        question: finalQuestion,
+        marks:    finalMarks,
+        "Level of que": finalLevel
+      } : r));
       setSelected(prev => { const n = new Set(prev); n.delete(req.id); return n; });
       showToast("Question approved and added to the bank.");
     } catch(e) {
@@ -112,21 +137,40 @@ export default function ApproveQuestions() {
     try {
       const toApprove = requests.filter(r => selected.has(r.id) && r.status === "pending");
       for (const req of toApprove) {
-        // FIX: was req.level — field is stored as "Level of que" in questionRequests
+        const e = edited[req.id] || {};
+        const finalQuestion = (e.Question ?? req.question) || "";
+        const finalMarks    = Number(e.Marks ?? req.marks) || 0;
+        const finalLevel    = e["Level of que"] || getLevel(req);
+
         await addDoc(collection(db, "questions"), {
           Department:     req.department   || "",
           Semester:       req.semester     || "",
           Subject:        req.subject      || "",
-          Question:       req.question     || "",
-          Marks:          req.marks        ?? 0,
-          "Level of que": getLevel(req),         // ← fixed
+          Question:       finalQuestion,
+          Marks:          finalMarks,
+          "Level of que": finalLevel,
           CO:             req.co           || "",
         });
         await updateDoc(doc(db, "questionRequests", req.id), {
-          status:"approved", reviewedBy: me.uid, reviewedAt: new Date(),
+          status:"approved", 
+          reviewedBy: me.uid, 
+          reviewedAt: new Date(),
+          question: finalQuestion,
+          marks:    finalMarks,
+          "Level of que": finalLevel,
         });
       }
-      setRequests(prev => prev.map(r => selected.has(r.id) ? { ...r, status:"approved" } : r));
+      setRequests(prev => prev.map(r => {
+        if (!selected.has(r.id)) return r;
+        const e = edited[r.id] || {};
+        return { 
+          ...r, 
+          status:"approved",
+          question: e.Question ?? r.question,
+          marks:    e.Marks    ?? r.marks,
+          "Level of que": e["Level of que"] || getLevel(r)
+        };
+      }));
       setSelected(new Set());
       showToast(`${toApprove.length} question${toApprove.length !== 1 ? "s" : ""} approved and added to the bank.`);
     } catch(e) {
@@ -303,20 +347,58 @@ export default function ApproveQuestions() {
                             style={{ width:"16px", height:"16px", cursor:"pointer", accentColor:"#6366f1" }} />
                         </td>
                       )}
-                      <td style={{ padding:"11px 14px", maxWidth:"260px" }}>
-                        <div style={{ color:"#e2e8f0", lineHeight:1.5, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden" }}>
-                          {r.question}
-                        </div>
+                      <td style={{ padding:"11px 14px", maxWidth:"350px" }}>
+                        {activeTab === "pending" ? (
+                          <textarea
+                            value={edited[r.id]?.Question ?? r.question}
+                            onChange={(e) => handleEdit(r.id, "Question", e.target.value)}
+                            rows={2}
+                            style={{
+                              width: "100%", background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.1)",
+                              borderRadius: "6px", color: "#e2e8f0", fontSize: "12px", padding: "6px 8px", outline: "none", resize: "vertical"
+                            }}
+                          />
+                        ) : (
+                          <div style={{ color: "#e2e8f0", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                            {r.question}
+                          </div>
+                        )}
                       </td>
-                      <td style={{ padding:"11px 14px", color:"#a5b4fc", fontWeight:"600", whiteSpace:"nowrap" }}>{r.subject || "—"}</td>
-                      <td style={{ padding:"11px 14px", color:"#94a3b8", fontSize:"12px" }}>{r.department || "—"}</td>
-                      <td style={{ padding:"11px 14px", color:"#94a3b8", textAlign:"center" }}>{r.semester || "—"}</td>
-                      <td style={{ padding:"11px 14px", color:"#e2e8f0", fontWeight:"700", textAlign:"center" }}>{r.marks || "—"}</td>
-                      <td style={{ padding:"11px 14px" }}>
-                        {/* FIX: was r.level — now uses level variable from getLevel(r) */}
-                        {level
-                          ? <span style={{ padding:"3px 9px", borderRadius:"20px", fontSize:"11px", fontWeight:"600", background:ls.bg, color:ls.color }}>{level}</span>
-                          : "—"}
+                      <td style={{ padding: "11px 14px", color: "#a5b4fc", fontWeight: "600", whiteSpace: "nowrap" }}>{r.subject || "—"}</td>
+                      <td style={{ padding: "11px 14px", color: "#94a3b8", fontSize: "12px" }}>{r.department || "—"}</td>
+                      <td style={{ padding: "11px 14px", color: "#94a3b8", textAlign: "center" }}>{r.semester || "—"}</td>
+                      <td style={{ padding: "11px 14px", textAlign: "center" }}>
+                        {activeTab === "pending" ? (
+                          <input
+                            type="number"
+                            value={edited[r.id]?.Marks ?? r.marks}
+                            onChange={(e) => handleEdit(r.id, "Marks", e.target.value)}
+                            style={{
+                              width: "50px", background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.1)",
+                              borderRadius: "6px", color: "#e2e8f0", fontSize: "12px", padding: "4px 6px", textAlign: "center"
+                            }}
+                          />
+                        ) : (
+                          <span style={{ color: "#e2e8f0", fontWeight: "700" }}>{r.marks || "—"}</span>
+                        )}
+                      </td>
+                      <td style={{ padding: "11px 14px" }}>
+                        {activeTab === "pending" ? (
+                          <select
+                            value={edited[r.id]?.["Level of que"] || getLevel(r)}
+                            onChange={(e) => handleEdit(r.id, "Level of que", e.target.value)}
+                            style={{
+                              background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.1)",
+                              borderRadius: "6px", color: "#e2e8f0", fontSize: "11px", padding: "4px"
+                            }}
+                          >
+                            <option value="Easy">Easy</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Difficult">Difficult</option>
+                          </select>
+                        ) : (
+                          level ? <span style={{ padding: "3px 9px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: ls.bg, color: ls.color }}>{level}</span> : "—"
+                        )}
                       </td>
                       <td style={{ padding:"11px 14px", color:"#94a3b8", textAlign:"center" }}>{r.co || "—"}</td>
                       <td style={{ padding:"11px 14px" }}>
