@@ -108,20 +108,21 @@ export default function MyPapers() {
     const MAX_Y = 289; // Use 289 instead of 275-280 for better space utilization
 
     // Header
-    // Render STES banner logo with natural wide aspect ratio
-    pdoc.addImage(logo, "JPEG", L, 8, 60, 25);
+    // Logo native ratio is ~1.5:1 (approx 45x30)
+    // Placed on left edge, scaled properly to fit without stretching
+    pdoc.addImage(logo, "JPEG", L, 8, 45, 30);
     pdoc.setFontSize(11); pdoc.setFont(undefined, "bold");
-    pdoc.text("Sinhgad Technical Education Society's", 120, 16, { align: "center" });
-    pdoc.setFontSize(15);
-    pdoc.text("SINHGAD INSTITUTE OF TECHNOLOGY, LONAVALA", 120, 23, { align: "center" });
+    pdoc.text("Sinhgad Technical Education Society's", 125, 16, { align: "center" });
+    pdoc.setFontSize(14); // slightly smaller to comfortably fit next to the wide logo
+    pdoc.text("SINHGAD INSTITUTE OF TECHNOLOGY, LONAVALA", 125, 23, { align: "center" });
     pdoc.setFontSize(9); pdoc.setFont(undefined, "normal");
-    pdoc.text("(Affiliated to Savitribai Phule Pune University)", 120, 29, { align: "center" });
+    pdoc.text("(Affiliated to Savitribai Phule Pune University)", 125, 29, { align: "center" });
     pdoc.setFontSize(10); pdoc.setFont(undefined, "bold");
-    pdoc.text(`Department of ${toTitleCase(paper.department || "")}`, 120, 35, { align: "center" });
+    pdoc.text(`Department of ${toTitleCase(paper.department || "")}`, 125, 35, { align: "center" });
     pdoc.setDrawColor(30, 30, 30); pdoc.setLineWidth(0.6);
     pdoc.line(L, 40, R, 40);
     pdoc.setFontSize(12);
-    pdoc.text(`${paper.examType || ""} Examination`, 120, 47, { align: "center" });
+    pdoc.text(`${paper.examType || ""} Examination`, 125, 47, { align: "center" });
     pdoc.setFontSize(9); pdoc.setFont(undefined, "normal");
     pdoc.text(`Subject: ${paper.subject || ""}`, L, 54);
     pdoc.text(`Semester: ${semLabel(paper.semester)}`, 105, 54, { align: "center" });
