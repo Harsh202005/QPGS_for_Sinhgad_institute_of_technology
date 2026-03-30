@@ -284,7 +284,7 @@ export default function Analytics() {
       {/* ══════════════════════ OVERVIEW ══════════════════════ */}
       {activeTab === "overview" && (
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"14px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap:"14px" }}>
             <StatCard icon="📄" label="Total Papers"     value={kpi.papers}    color="#a5b4fc" loading={loading} trend={kpi.papersTrend} sub={`${kpi.papersThisMonth||0} this month`} />
             <StatCard icon="❓" label="Total Questions"  value={kpi.questions} color="#6ee7b7" loading={loading} />
             <StatCard icon="👨‍🏫" label="Staff Teachers"  value={kpi.staff}     color="#fde047" loading={loading} />
@@ -318,7 +318,7 @@ export default function Analytics() {
             )}
           </div>
 
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
             <PieSection data={diffPapers} title="📄 Paper Difficulty Distribution" colorMap={DIFF_COLORS} />
             <PieSection data={diffQs}     title="❓ Question Bank Difficulty Mix"   colorMap={DIFF_COLORS} />
           </div>
@@ -328,13 +328,13 @@ export default function Analytics() {
       {/* ══════════════════════ QUESTION BANK ══════════════════════ */}
       {activeTab === "questions" && (
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"14px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-3, repeat(3,1fr))", gap:"14px" }}>
             <StatCard icon="❓" label="Total Questions" value={kpi.questions} color="#6ee7b7" loading={loading} />
             <StatCard icon="📚" label="Subjects"        value={kpi.subjects}  color="#a5b4fc" loading={loading} />
             <StatCard icon="🏛" label="Departments"     value={kpi.depts}     color="#f9a8d4" loading={loading} />
           </div>
 
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
             <div style={{ ...glass, padding:"20px 24px" }}>
               <p style={labelSt}>🏛 Questions per Department</p>
               {loading ? <Skeleton h="200px" /> : deptData.length === 0 ? (
@@ -397,13 +397,13 @@ export default function Analytics() {
       {/* ══════════════════════ PAPERS ══════════════════════ */}
       {activeTab === "papers" && (
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"14px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-3, repeat(3,1fr))", gap:"14px" }}>
             <StatCard icon="📄" label="Total Papers"    value={kpi.papers}          color="#a5b4fc" loading={loading} />
             <StatCard icon="📅" label="This Month"      value={kpi.papersThisMonth} color="#6ee7b7" loading={loading} trend={kpi.papersTrend} />
             <StatCard icon="⚖️" label="Avg Total Marks" value={kpi.avgMarks}        color="#fde047" loading={loading} />
           </div>
 
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
             <div style={{ ...glass, padding:"20px 24px" }}>
               <p style={labelSt}>📝 Papers by Exam Type</p>
               {loading ? <Skeleton h="200px" /> : examData.length === 0 ? (
@@ -446,7 +446,7 @@ export default function Analytics() {
       {/* ══════════════════════ APPROVALS ══════════════════════ */}
       {activeTab === "approval" && (
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"14px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap:"14px" }}>
             {approvalData.map(({ label, value, color }) => (
               <div key={label} style={{ ...glass, padding:"20px 22px" }}>
                 <p style={{ margin:0, fontSize:"11px", fontWeight:"700", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.07em" }}>{label}</p>

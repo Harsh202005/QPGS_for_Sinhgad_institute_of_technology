@@ -475,7 +475,7 @@ export default function UploadQuestions() {
               </div>
 
               {/* Metadata row */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-[12px]">
                 {[{ key: "Subject", label: "Subject *", ph: "e.g. DBMS" }, { key: "Department", label: "Department *", ph: "e.g. Computer" }, { key: "Semester", label: "Semester *", ph: "1–8" }].map(({ key, label, ph }) => (
                   <div key={key}>
                     <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "4px" }}>{label}</label>
@@ -484,7 +484,7 @@ export default function UploadQuestions() {
                   </div>
                 ))}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-[12px]">
                 <div>
                   <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "4px" }}>Marks *</label>
                   <input type="number" value={single.Marks} onChange={e => setSingle(p => ({ ...p, Marks: e.target.value }))} placeholder="e.g. 5"
@@ -525,7 +525,7 @@ export default function UploadQuestions() {
             <div style={{ fontSize:"52px", marginBottom:"14px" }}>🎉</div>
             <h2 style={{ fontSize:"22px", fontWeight:"700", color:"#f1f5f9", margin:"0 0 8px" }}>Submitted for Review!</h2>
             <p style={{ color:"#94a3b8", margin:"0 0 24px" }}>Your questions have been sent to your HOD/Admin for approval.</p>
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"14px", maxWidth:"360px", margin:"0 auto 24px" }}>
+            <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"14px", maxWidth:"360px", margin:"0 auto 24px" }}>
               <div style={{ background:"rgba(34,197,94,0.1)", border:"1px solid rgba(34,197,94,0.25)", borderRadius:"12px", padding:"18px" }}>
                 <div style={{ fontSize:"32px", fontWeight:"800", color:"#4ade80" }}>{stats?.submitted}</div>
                 <div style={{ color:"#86efac", fontSize:"12px", fontWeight:"600", marginTop:"4px" }}>Submitted</div>

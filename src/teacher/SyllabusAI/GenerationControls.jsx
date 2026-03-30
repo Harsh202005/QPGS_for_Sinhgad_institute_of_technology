@@ -119,7 +119,7 @@ export default function GenerationControls({ me, onGenerate, generating }) {
         <p style={{ margin: "0 0 14px", fontSize: "11px", fontWeight: "700", color: "#818cf8", textTransform: "uppercase", letterSpacing: "0.08em" }}>
           📋 Subject Details
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "14px" }}>
           <div>
             <Label>Subject Name *</Label>
             <input

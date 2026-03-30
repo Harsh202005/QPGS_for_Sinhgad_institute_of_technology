@@ -109,7 +109,7 @@ export default function MySubmissions() {
         </div>
 
         {/* Summary cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "12px", marginBottom: "24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap: "12px", marginBottom: "24px" }}>
           {[
             { key: "all",      label: "Total",    icon: "📋", color: "#a5b4fc" },
             { key: "pending",  label: "Pending",  icon: "⏳", color: "#fde68a" },

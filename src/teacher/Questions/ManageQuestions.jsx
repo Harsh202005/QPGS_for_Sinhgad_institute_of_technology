@@ -150,7 +150,7 @@ export default function ManageQuestions() {
   if (me.loading) {
     return (
       <div style={{ padding: "36px 32px", maxWidth: "1300px", margin: "0 auto" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "12px", marginBottom: "22px" }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[12px] mb-[22px]">
           {Array(4).fill(0).map((_, i) => <div key={i} style={{ ...card, padding: "20px" }}><Shimmer h="40px" /></div>)}
         </div>
         <div style={{ ...card, padding: "40px" }}><Shimmer h="16px" w="30%" /></div>
@@ -219,7 +219,7 @@ export default function ManageQuestions() {
         )}
 
         {/* Stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "12px", marginBottom: "22px" }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-[12px] mb-[22px]">
           {[
             { label: "Total Questions", value: questions.length,                                                color: "#a5b4fc", icon: "📚" },
             { label: "Easy",            value: questions.filter(q => q["Level of que"] === "Easy").length,      color: "#6ee7b7", icon: "🟢" },
@@ -414,7 +414,7 @@ export default function ManageQuestions() {
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "14px" }}>
                 {[{ key: "Subject", label: "Subject" }, { key: "Department", label: "Department" }].map(({ key, label }) => (
                   <div key={key}>
                     <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>{label}</label>
@@ -424,7 +424,7 @@ export default function ManageQuestions() {
                 ))}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "var(--grid-3, 1fr 1fr 1fr)", gap: "14px" }}>
                 {[{ key: "Semester", label: "Semester", type: "text" }, { key: "Marks", label: "Marks", type: "number" }, { key: "CO", label: "CO", type: "text" }].map(({ key, label, type }) => (
                   <div key={key}>
                     <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>{label}</label>

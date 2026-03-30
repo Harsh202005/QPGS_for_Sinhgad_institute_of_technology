@@ -249,7 +249,7 @@ export default function Templates() {
               </div>
 
               {/* Dept / Sem / Exam type */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "var(--grid-3, 1fr 1fr 1fr)", gap: "14px" }}>
                 <div>
                   <label style={lbl}>Department</label>
                   <select value={config.department} onChange={e => setConfig(p => ({ ...p, department: e.target.value }))} style={inp}>
@@ -274,7 +274,7 @@ export default function Templates() {
               </div>
 
               {/* Subject / Total marks */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "14px" }}>
                 <div>
                   <label style={lbl}>Subject <span style={{ color: "#f87171" }}>*</span></label>
                   {isPrivileged ? (
@@ -345,7 +345,7 @@ export default function Templates() {
                         </div>
 
                         {/* Q labels row */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "10px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "8px", marginBottom: "10px" }}>
                           <div>
                             <label style={{ ...lbl, fontSize: "10px", marginBottom: "3px" }}>Question A Label</label>
                             <input value={g.questionNoA} onChange={e => setGroupField(i, "questionNoA", e.target.value)}
@@ -359,7 +359,7 @@ export default function Templates() {
                         </div>
 
                         {/* Sub-questions + marks row */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "10px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "8px", marginBottom: "10px" }}>
                           <div>
                             <label style={{ ...lbl, fontSize: "10px", marginBottom: "3px" }}>Sub-questions (a, b, c…)</label>
                             <input type="number" min="1" value={g.subQuestions}
@@ -375,7 +375,7 @@ export default function Templates() {
                         </div>
 
                         {/* Difficulty split */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-3, 1fr 1fr 1fr)", gap: "8px" }}>
                           {[["easy","🟢 Easy"],["medium","🟡 Medium"],["hard","🔴 Difficult"]].map(([key, label]) => (
                             <div key={key}>
                               <label style={{ ...lbl, fontSize: "10px", marginBottom: "3px" }}>{label}</label>
@@ -436,7 +436,7 @@ export default function Templates() {
 
         {/* ── Template list ── */}
         {loading ? (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "16px" }}>
             {Array(4).fill(0).map((_, i) => (
               <div key={i} style={{ ...card, padding: "22px", display: "flex", flexDirection: "column", gap: "12px" }}>
                 <Shimmer w="55%" h="14px" /><Shimmer w="75%" h="10px" /><Shimmer w="40%" h="10px" />
@@ -453,7 +453,7 @@ export default function Templates() {
             <p style={{ color: "#475569", fontSize: "12px", margin: 0 }}>Click <strong style={{ color: "#a5b4fc" }}>+ New Template</strong> to save a paper configuration.</p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "16px" }}>
             {templates.map(t => (
               <div key={t.id} style={{ ...card, padding: "22px", display: "flex", flexDirection: "column", gap: "12px", transition: "border-color 0.15s" }}
                 onMouseEnter={e => e.currentTarget.style.borderColor = "rgba(99,102,241,0.35)"}

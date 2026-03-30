@@ -188,7 +188,7 @@ export default function ApprovePapers() {
         </div>
 
         {/* Stat cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "12px", marginBottom: "24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-3, repeat(3,1fr))", gap: "12px", marginBottom: "24px" }}>
           {[
             { key: "Generated", label: "Pending Review", icon: "⏳", color: "#a5b4fc" },
             { key: "Approved",  label: "Approved",       icon: "✅", color: "#6ee7b7" },
@@ -389,7 +389,7 @@ export default function ApprovePapers() {
                       <span style={{ padding: "3px 12px", background: "linear-gradient(135deg,#6366f1,#8b5cf6)", borderRadius: "6px", color: "#fff", fontSize: "12px", fontWeight: "700" }}>{g.groupLabel}</span>
                       <span style={{ color: "#94a3b8", fontSize: "12px" }}>{g.eachMarks} marks per sub-question</span>
                     </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: 0 }}>
                       <div style={{ padding: "14px", borderRight: "1px solid rgba(255,255,255,0.07)" }}>
                         <div style={{ color: "#a5b4fc", fontWeight: "700", fontSize: "13px", marginBottom: "8px" }}>{g.questionNoA})</div>
                         {g.sideA.map((sq, si) => (

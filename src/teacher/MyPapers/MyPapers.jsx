@@ -517,7 +517,7 @@ export default function MyPapers() {
                       <span style={{ ...statusColor(paper.status), fontWeight: "600", fontSize: "13px" }}>{paper.status || "—"}</span>
                     </td>
                     <td style={{ padding: "13px 16px" }}>
-                      <div style={{ display: "flex", gap: "8px" }}>
+                      <div className="mp-actions" style={{ display: "flex", gap: "8px" }}>
                         <button onClick={() => setViewPaper(paper)}
                           style={{ padding: "5px 12px", background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.4)", borderRadius: "7px", color: "#a5b4fc", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
                           👁 View
@@ -575,7 +575,7 @@ export default function MyPapers() {
             style={{ background: "#0d1b4b", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "16px", width: "100%", maxWidth: "820px", maxHeight: "85vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.6)" }}>
 
             {/* Modal header */}
-            <div style={{ padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.1)", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, background: "#0d1b4b", zIndex: 10 }}>
+            <div className="mp-modal-header" style={{ padding: "20px 24px", borderBottom: "1px solid rgba(255,255,255,0.1)", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, background: "#0d1b4b", zIndex: 10 }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "#f1f5f9" }}>{viewPaper.paperTitle || "Question Paper"}</h2>
                 <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "13px" }}>ID: {viewPaper.paperId} · {formatDate(viewPaper)}</p>
@@ -597,7 +597,7 @@ export default function MyPapers() {
             </div>
 
             {/* Meta strip */}
-            <div style={{ padding: "14px 24px", display: "flex", gap: "24px", flexWrap: "wrap", background: "rgba(99,102,241,0.08)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+            <div className="mp-meta-strip" style={{ padding: "14px 24px", display: "flex", gap: "24px", flexWrap: "wrap", background: "rgba(99,102,241,0.08)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
               {[
                 ["Department", toTitleCase(viewPaper.department)],
                 ["Semester",   semLabel(viewPaper.semester)],
@@ -626,7 +626,7 @@ export default function MyPapers() {
                       <span style={{ color: "#94a3b8", fontSize: "12px" }}>{g.eachMarks} marks per sub-question</span>
                     </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: 0 }}>
                       {/* Side A */}
                       <div style={{ padding: "16px", borderRight: "1px solid rgba(255,255,255,0.07)" }}>
                         <div style={{ color: "#a5b4fc", fontWeight: "700", fontSize: "13px", marginBottom: "10px" }}>{g.questionNoA})</div>
@@ -712,6 +712,12 @@ export default function MyPapers() {
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.4); border-radius: 3px; }
         @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 768px) {
+          .mp-actions { flex-wrap: wrap; }
+          .mp-modal-header { flex-direction: column; align-items: flex-start !important; gap: 12px; }
+          .mp-modal-header > div:last-child { flex-wrap: wrap; }
+          .mp-meta-strip { flex-direction: column; gap: 12px; }
+        }
       `}</style>
     </div>
   );

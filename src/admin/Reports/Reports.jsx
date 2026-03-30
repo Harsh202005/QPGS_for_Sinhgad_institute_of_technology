@@ -237,7 +237,7 @@ export default function Reports() {
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
 
           {/* Stat cards */}
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"14px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap:"14px" }}>
             {[
               { icon:"📄", label:"Total Papers",   value: stats.totalPapers,    color:"#a5b4fc" },
               { icon:"❓", label:"Total Questions", value: stats.totalQuestions, color:"#6ee7b7" },
@@ -258,7 +258,7 @@ export default function Reports() {
           </div>
 
           {/* Approval stats row */}
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"14px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-3, repeat(3,1fr))", gap:"14px" }}>
             {[
               { label:"Pending Review", value: stats.pending,  color:"#fde047", bg:"rgba(245,158,11,0.1)",  border:"rgba(245,158,11,0.3)",  icon:"⏳" },
               { label:"Approved",       value: stats.approved, color:"#6ee7b7", bg:"rgba(16,185,129,0.1)",  border:"rgba(16,185,129,0.3)",  icon:"✅" },
@@ -294,7 +294,7 @@ export default function Reports() {
           </div>
 
           {/* Bottom row: exam types + teacher leaderboard */}
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
 
             <div style={{ ...glass, padding:"20px 24px" }}>
               <p style={labelStyle}>📝 Papers by Exam Type</p>
@@ -345,7 +345,7 @@ export default function Reports() {
       {activeTab === "questions" && (
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
 
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
 
             {/* Questions by difficulty pie */}
             <div style={{ ...glass, padding:"20px 24px" }}>
@@ -428,7 +428,7 @@ export default function Reports() {
       {activeTab === "papers" && (
         <div style={{ display:"flex", flexDirection:"column", gap:"20px" }}>
 
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+          <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
 
             {/* Question difficulty distribution */}
             <div style={{ ...glass, padding:"20px 24px" }}>

@@ -169,9 +169,9 @@ function Dashboard() {
   if (me.loading) {
     return (
       <div style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", fontFamily:"'Segoe UI',system-ui,sans-serif" }}>
-        <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
+        <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} } @keyframes spin { to{transform:rotate(360deg)} }`}</style>
         <Skeleton h="32px" w="260px" />
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:"14px" }}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
           {[1,2,3].map(i => <div key={i} style={{ ...card, padding:"18px 22px" }}><Skeleton h="60px" /></div>)}
         </div>
         <div style={{ ...card, padding:"18px 22px" }}><Skeleton h="120px" /></div>
@@ -180,11 +180,28 @@ function Dashboard() {
   }
 
   return (
-    <div style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", overflowY:"auto", boxSizing:"border-box", fontFamily:"'Segoe UI',system-ui,sans-serif", color:"#e2e8f0" }}>
-      <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} } @keyframes spin { to{transform:rotate(360deg)} }`}</style>
+      <div style={{ height:"100%", padding:"28px 32px", display:"flex", flexDirection:"column", gap:"18px", overflowY:"auto", boxSizing:"border-box", fontFamily:"'Segoe UI',system-ui,sans-serif", color:"#e2e8f0" }}>
+      <style>{`
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        @media (max-width: 767px) {
+          .dash-root { padding: 16px !important; gap: 14px !important; }
+          .dash-header { padding-right: 0 !important; }
+          .dash-stats { grid-template-columns: 1fr !important; }
+          .dash-mid-row { grid-template-columns: 1fr !important; }
+          .dash-recent-table { grid-template-columns: 1fr !important; }
+          .dash-recent-table-head { grid-template-columns: 1fr 1fr !important; }
+          .dash-recent-row { grid-template-columns: 1fr 1fr !important; }
+          .dash-charts { grid-template-columns: 1fr !important; }
+        }
+        @media (min-width: 768px) and (max-width: 1024px) {
+          .dash-stats { grid-template-columns: 1fr 1fr !important; }
+          .dash-charts { grid-template-columns: 1fr !important; }
+        }
+      `}</style>
 
       {/* ── Header ── */}
-      <div style={{ display:"flex", flexDirection:"column", gap:"14px", alignItems:"flex-start", paddingRight:"140px" }}>
+      <div className="flex flex-col gap-[14px] items-start pr-0 md:pr-[140px]">
         <div>
           <h1 style={{ fontSize:"26px", fontWeight:"800", color:"#f1f5f9", margin:0, letterSpacing:"-0.02em" }}>
             Welcome back,{" "}
@@ -210,7 +227,7 @@ function Dashboard() {
       )}
 
       {/* ── Stats ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:"14px" }}>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-[14px]">
         {[
           { label: isPrivileged ? "Total Papers"    : "My Papers",    value: papersCount,    icon:"📄", color:"#a5b4fc" },
           { label: isPrivileged ? "Total Questions" : "My Questions", value: questionsCount, icon:"❓", color:"#6ee7b7" },
@@ -266,7 +283,7 @@ function Dashboard() {
       )}
 
       {/* ── Mid Row ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"200px 1fr", gap:"14px" }}>
+      <div className="grid grid-cols-1 lg:grid-cols-[200px_1fr] gap-[14px]">
 
         {/* Quick Actions */}
         <div style={{ ...card, padding:"16px", display:"flex", flexDirection:"column", gap:"8px" }}>
@@ -305,25 +322,24 @@ function Dashboard() {
             </div>
           ) : (
             <div style={{ display:"flex", flexDirection:"column", gap:"8px", overflowY:"auto" }}>
-              <div style={{ display:"grid", gridTemplateColumns:"1fr 90px 80px 80px", gap:"8px", padding:"0 8px 6px", borderBottom:"1px solid rgba(255,255,255,0.07)" }}>
-                {["Subject / Exam","Date","Marks","Difficulty"].map(h => (
-                  <span key={h} style={{ fontSize:"10px", fontWeight:"700", color:"#475569", textTransform:"uppercase", letterSpacing:"0.06em" }}>{h}</span>
+              <div className="grid grid-cols-2 md:grid-cols-[1fr_90px_80px_80px] gap-2 px-2 pb-1.5 border-b border-white/10">
+                {["Subject / Exam","Date","Marks","Difficulty"].map((h, i) => (
+                  <span key={h} className={i === 1 || i === 2 ? "hidden md:block" : ""} style={{ fontSize:"10px", fontWeight:"700", color:"#475569", textTransform:"uppercase", letterSpacing:"0.06em" }}>{h}</span>
                 ))}
               </div>
               {recentPapers.map((p, i) => {
                 const dc = diffColor[p.difficulty] || diffColor.Mixed;
                 return (
-                  <div key={p.id}
-                    style={{ display:"grid", gridTemplateColumns:"1fr 90px 80px 80px", gap:"8px", alignItems:"center", padding:"8px", borderRadius:"8px", background:i%2===0?"rgba(255,255,255,0.03)":"transparent", transition:"background 0.15s" }}
+                  <div key={p.id} className="grid grid-cols-2 md:grid-cols-[1fr_90px_80px_80px] gap-2 items-center p-2 rounded-lg transition hover:bg-indigo-500/10" style={{ background:i%2===0?"rgba(255,255,255,0.03)":"transparent" }}
                     onMouseEnter={e => e.currentTarget.style.background="rgba(99,102,241,0.1)"}
                     onMouseLeave={e => e.currentTarget.style.background=i%2===0?"rgba(255,255,255,0.03)":"transparent"}>
                     <div>
                       <p style={{ margin:0, fontSize:"13px", fontWeight:"600", color:"#e2e8f0", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{p.subject||"—"}</p>
                       <p style={{ margin:"2px 0 0", fontSize:"11px", color:"#64748b" }}>{p.examType||"—"}</p>
                     </div>
-                    <span style={{ fontSize:"12px", color:"#94a3b8" }}>{formatDate(p.createdAt)}</span>
-                    <span style={{ fontSize:"13px", fontWeight:"700", color:"#a5b4fc" }}>{p.totalMarks??"—"}</span>
-                    <span style={{ fontSize:"11px", fontWeight:"600", color:dc.color, background:dc.bg, border:`1px solid ${dc.border}`, borderRadius:"6px", padding:"2px 8px", textAlign:"center" }}>
+                    <span className="hidden md:block" style={{ fontSize:"12px", color:"#94a3b8" }}>{formatDate(p.createdAt)}</span>
+                    <span className="hidden md:block" style={{ fontSize:"13px", fontWeight:"700", color:"#a5b4fc" }}>{p.totalMarks??"—"}</span>
+                    <span style={{ fontSize:"11px", fontWeight:"600", color:dc.color, background:dc.bg, border:`1px solid ${dc.border}`, borderRadius:"6px", padding:"2px 8px", textAlign:"center", marginLeft:"auto" }}>
                       {p.difficulty||"—"}
                     </span>
                   </div>
@@ -335,7 +351,7 @@ function Dashboard() {
       </div>
 
       {/* ── Charts ── */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"14px" }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-[14px]">
 
         <div style={{ ...card, padding:"16px 20px" }}>
           <h3 style={{ margin:"0 0 16px", fontSize:"11px", fontWeight:"700", color:"#64748b", textTransform:"uppercase", letterSpacing:"0.08em" }}>

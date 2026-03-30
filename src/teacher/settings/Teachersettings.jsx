@@ -193,7 +193,7 @@ export default function TeacherSettings() {
                 placeholder="Your full name" style={inp} />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "14px" }}>
               <div>
                 <label style={lbl}>Default Department</label>
                 {/* FIX: dropdown populated from Firestore, not hardcoded list */}
@@ -271,7 +271,7 @@ export default function TeacherSettings() {
         {/* Read-only account info */}
         <div style={{ ...card, padding: "26px" }}>
           <SectionHeader title="ℹ️ Account Info" subtitle="These fields are managed by your admin." />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "12px" }}>
             {[
               { label: "Email",              value: me.email || "—" },
               { label: "Role",               value: me.role  || "—" },

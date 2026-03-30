@@ -183,7 +183,7 @@ export default function Subjects() {
                   </div>
 
                   {/* Difficulty tiles */}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "var(--grid-3, 1fr 1fr 1fr)", gap: "8px" }}>
                     {[["Easy", s.easy, pctEasy], ["Medium", s.medium, pctMedium], ["Difficult", s.difficult, pctDifficult]].map(([lvl, count, pct]) => {
                       const lc = LEVEL_COLORS[lvl];
                       return (

@@ -161,7 +161,7 @@ function ViewQuestions() {
       <div style={{ position:"relative", zIndex:1, maxWidth:"1200px", margin:"0 auto" }}>
 
         {/* Header */}
-        <div style={{ marginBottom:"28px", display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
+        <div className="vq-header" style={{ marginBottom:"28px", display:"flex", flexWrap:"wrap", gap:"14px", justifyContent:"space-between", alignItems:"flex-end" }}>
           <div>
             <div style={{ display:"flex", alignItems:"center", gap:"14px", marginBottom:"8px" }}>
               <div style={{ width:"44px", height:"44px", borderRadius:"12px", background:"linear-gradient(135deg,#6366f1,#8b5cf6)", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 4px 18px rgba(99,102,241,0.45)" }}>
@@ -180,7 +180,7 @@ function ViewQuestions() {
           </div>
 
           {/* Difficulty stats */}
-          <div style={{ display:"flex", gap:"10px" }}>
+          <div className="vq-diff-stats" style={{ display:"flex", gap:"10px" }}>
             {[
               { label:"Easy",      color:"#86efac", bg:"rgba(34,197,94,0.12)",  border:"rgba(34,197,94,0.3)"  },
               { label:"Medium",    color:"#fde047", bg:"rgba(234,179,8,0.12)",  border:"rgba(234,179,8,0.3)"  },
@@ -223,7 +223,7 @@ function ViewQuestions() {
         </div>
 
         {/* Table */}
-        <div style={{ ...glassCard, overflow:"hidden" }}>
+        <div className="vq-table-wrap" style={{ ...glassCard, overflow:"hidden" }}>
           {loading ? (
             <div style={{ padding:"60px", textAlign:"center", color:"#64748b", fontSize:"15px" }}>⏳ Loading questions...</div>
           ) : paginated.length === 0 ? (
@@ -412,6 +412,11 @@ function ViewQuestions() {
         ::-webkit-scrollbar { width:6px; height:6px; }
         ::-webkit-scrollbar-track { background:transparent; }
         ::-webkit-scrollbar-thumb { background:rgba(99,102,241,0.4); border-radius:3px; }
+        @media (max-width: 768px) {
+          .vq-header { flex-direction: column; align-items: flex-start !important; }
+          .vq-diff-stats { flex-wrap: wrap; }
+          .vq-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        }
       `}</style>
     </div>
   );

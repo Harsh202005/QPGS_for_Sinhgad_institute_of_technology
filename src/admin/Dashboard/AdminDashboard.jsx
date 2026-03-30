@@ -122,7 +122,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Stats grid */}
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:"14px", marginBottom:"28px" }}>
+        <div style={{ display:"grid", gridTemplateColumns: "var(--grid-3, repeat(3,1fr))", gap:"14px", marginBottom:"28px" }}>
           {loading
             ? Array(6).fill(0).map((_, i) => <StatCardSkeleton key={i} />)
             : STAT_CARDS.map(({ label, value, icon, color, accent, urgent }) => (
@@ -141,7 +141,7 @@ export default function AdminDashboard() {
           }
         </div>
 
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"20px" }}>
+        <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"20px" }}>
 
           {/* Pending approvals */}
           <div style={{ ...card, padding:"22px" }}>

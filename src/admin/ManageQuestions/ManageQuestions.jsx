@@ -315,7 +315,7 @@ export default function ManageQuestions() {
         </div>
 
         {/* Stats */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "12px", marginBottom: "22px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap: "12px", marginBottom: "22px" }}>
           {[
             { label: "Total Questions", value: questions.length,                                              color: "#a5b4fc", icon: "📚" },
             { label: "Easy",            value: questions.filter(q=>q["Level of que"]==="Easy").length,       color: "#6ee7b7", icon: "🟢" },
@@ -477,7 +477,7 @@ export default function ManageQuestions() {
                 />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "14px" }}>
                 {[{ key: "Subject", label: "Subject" }, { key: "Department", label: "Department" }].map(({ key, label }) => (
                   <div key={key}>
                     <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
@@ -510,7 +510,7 @@ export default function ManageQuestions() {
                 ))}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "var(--grid-3, 1fr 1fr 1fr)", gap: "14px" }}>
                 {[
                   { key: "Semester", label: "Semester", type: "text" },
                   { key: "Marks", label: "Marks", type: "number" },

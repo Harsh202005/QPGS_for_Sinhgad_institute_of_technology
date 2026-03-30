@@ -270,7 +270,7 @@ export default function Settings() {
           <div style={glass}>
             <p style={sectionTitle}>🏛 Institution Details</p>
 
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"16px" }}>
+            <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"16px" }}>
               <div>
                 <label style={labelStyle}>Institution Full Name</label>
                 <input value={institutionName} onChange={e=>setInstitutionName(e.target.value)} style={inputStyle} placeholder="e.g. Sinhgad Institute of Technology" />
@@ -452,7 +452,7 @@ export default function Settings() {
           {/* System info */}
           <div style={glass}>
             <p style={sectionTitle}>ℹ️ System Information</p>
-            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"12px" }}>
+            <div style={{ display:"grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap:"12px" }}>
               {[
                 { label:"Platform",     value:"QPGS v1.0" },
                 { label:"Database",     value:"Firebase Firestore" },

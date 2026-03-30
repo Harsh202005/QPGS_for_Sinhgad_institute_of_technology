@@ -749,7 +749,7 @@ export default function GeneratePaper() {
           </div>
         )}
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "24px" }}>
 
           {/* ── Paper Details ── */}
           <div style={glassCard}>
@@ -787,7 +787,7 @@ export default function GeneratePaper() {
               <option>Semester End Exam</option>
             </select>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "var(--grid-2, 1fr 1fr)", gap: "12px" }}>
               <div>
                 <label style={labelStyle}>Exam Date</label>
                 <input value={examDate} style={inputStyle} type="date" onChange={e => setExamDate(e.target.value)} />
@@ -971,8 +971,8 @@ export default function GeneratePaper() {
 
         {/* ── Preview ── */}
         {generated.length > 0 && (
-          <div style={{ background: "#fff", color: "#111", padding: "40px", marginTop: "32px", borderRadius: "12px", boxShadow: "0 4px 24px rgba(0,0,0,0.3)", fontFamily: "serif" }}>
-            <div style={{ display: "flex", alignItems: "center", marginBottom: "16px" }}>
+          <div className="gp-preview" style={{ background: "#fff", color: "#111", padding: "40px", marginTop: "32px", borderRadius: "12px", boxShadow: "0 4px 24px rgba(0,0,0,0.3)", fontFamily: "serif" }}>
+            <div className="gp-preview-header" style={{ display: "flex", alignItems: "center", marginBottom: "16px" }}>
               <img src={logo} alt="logo" style={{ width: "80px", height: "80px", objectFit: "contain", marginRight: "20px" }} />
               <div style={{ textAlign: "center", flex: 1 }}>
                 <p style={{ fontSize: "13px", fontWeight: "600", margin: "0 0 3px", fontFamily: "sans-serif" }}>Sinhgad Technical Education Society's</p>
@@ -983,13 +983,13 @@ export default function GeneratePaper() {
             </div>
             <hr style={{ border: "none", borderTop: "2px solid #111", marginBottom: "10px" }} />
 
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px", fontSize: "12px", fontFamily: "sans-serif" }}>
+            <div className="gp-preview-meta" style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px", fontSize: "12px", fontFamily: "sans-serif", flexWrap: "wrap", gap: "4px" }}>
               <span><b>Exam:</b> {examType}</span>
               <span><b>Subject:</b> {subject}</span>
               <span><b>Semester:</b> {semLabel(semester)}</span>
               <span><b>Max Marks:</b> {paperMarks}</span>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px", fontSize: "12px", fontFamily: "sans-serif" }}>
+            <div className="gp-preview-meta" style={{ display: "flex", justifyContent: "space-between", marginBottom: "12px", fontSize: "12px", fontFamily: "sans-serif", flexWrap: "wrap", gap: "4px" }}>
               <span><b>Date:</b> {examDate}</span>
               <span><b>Time:</b> {examTime}</span>
             </div>
@@ -1160,6 +1160,13 @@ export default function GeneratePaper() {
         @keyframes gpSpk {
           0%   { opacity: 0.15; transform: scale(0.7); }
           100% { opacity: 0.9;  transform: scale(1.3); }
+        }
+        @media (max-width: 768px) {
+          .gp-preview { padding: 20px 16px !important; }
+          .gp-preview img[alt="logo"] { width: 50px !important; height: 50px !important; }
+          .gp-preview .gp-preview-header { flex-direction: column; text-align: center; }
+          .gp-preview .gp-preview-meta { flex-direction: column; gap: 4px; }
+          .gp-template-card { min-width: 140px !important; max-width: 100% !important; }
         }
       `}</style>
     </div>

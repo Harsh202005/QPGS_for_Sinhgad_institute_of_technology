@@ -151,7 +151,7 @@ export default function ManageFaculty() {
         </div>
 
         {/* Stats */}
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:"12px", marginBottom:"22px" }}>
+        <div style={{ display:"grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap:"12px", marginBottom:"22px" }}>
           {[
             { label:"Total Staff",  value:users.filter(u=>u.role==="staff").length, color:"#a5b4fc", icon:"👨‍🏫" },
             { label:"HODs",         value:users.filter(u=>u.role==="hod").length,   color:"#fde047", icon:"🎓"   },

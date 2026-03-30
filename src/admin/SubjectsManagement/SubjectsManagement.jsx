@@ -318,7 +318,7 @@ export default function SubjectsManagement() {
         </div>
 
         {/* Stats row */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "12px", marginBottom: "24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "var(--grid-4, repeat(4,1fr))", gap: "12px", marginBottom: "24px" }}>
           {[
             { label: "Total Subjects",   value: subjectData.length,                                                          color: "#a5b4fc", icon: "📚" },
             { label: "Easy Questions",   value: subjectData.reduce((s, x) => s + x.Easy, 0),                                 color: "#6ee7b7", icon: "🟢" },
