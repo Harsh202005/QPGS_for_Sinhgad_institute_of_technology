@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { db } from "../../firebase/config";
 import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
 import { jsPDF } from "jspdf";
+import { Document, Packer, Paragraph, TextRun, AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle, ImageRun } from "docx";
+import { saveAs } from "file-saver";
 import logo from "../../assets/sinhgad_logo.jpg";
 import { useAuth } from "../../context/AuthContext";
 
@@ -241,6 +243,188 @@ export default function MyPapers() {
     pdoc.save(`${paper.paperId || "paper"}.pdf`);
   };
 
+  // ── DOCX ──────────────────────────────────────────────────────────────
+  const downloadPaperDOCX = async (paper) => {
+    if (!paper.questions || paper.questions.length === 0) {
+      alert("No questions found for this paper."); return;
+    }
+
+    const fetchImageBuffer = async (url) => {
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        return await blob.arrayBuffer();
+      } catch (e) {
+        console.warn("Failed to load image for DOCX", e);
+        return null;
+      }
+    };
+
+    const logoBuffer = await fetchImageBuffer(logo);
+
+    const docChildren = [];
+    
+    // Header Table with Logo
+    docChildren.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 20, type: WidthType.PERCENTAGE },
+                borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+                children: logoBuffer ? [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    children: [new ImageRun({ data: logoBuffer, transformation: { width: 100, height: 60 } })]
+                  })
+                ] : [new Paragraph("")]
+              }),
+              new TableCell({
+                width: { size: 80, type: WidthType.PERCENTAGE },
+                borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } },
+                children: [
+                  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Sinhgad Technical Education Society's", bold: true, size: 24 })] }),
+                  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "SINHGAD INSTITUTE OF TECHNOLOGY, LONAVALA", bold: true, size: 28 })] }),
+                  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "(Affiliated to Savitribai Phule Pune University)", size: 20 })] }),
+                  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Department of ${toTitleCase(paper.department || "")}`, bold: true, size: 22 })] }),
+                ]
+              })
+            ]
+          })
+        ]
+      })
+    );
+    
+    docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, text: "________________________________________________________________________________________________" }));
+    docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${paper.examType || ""} Examination`, bold: true, size: 24 })], spacing: { before: 200, after: 200 } }));
+    
+    docChildren.push(
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
+        rows: [
+          new TableRow({ children: [
+            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Subject: ${paper.subject || ""}`, size: 20 })] })] }),
+            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Semester: ${semLabel(paper.semester)}`, size: 20 })] })] }),
+            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Max. Marks: ${paper.totalMarks || ""}`, size: 20 })] })] }),
+          ]}),
+          new TableRow({ children: [
+            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Date: ${paper.examDate || ""}`, size: 20 })] })] }),
+            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph("")] }),
+            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Time: ${paper.examTime || ""}`, size: 20 })] })] }),
+          ]})
+        ]
+      })
+    );
+    
+    docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, text: "________________________________________________________________________________________________", spacing: { after: 200 } }));
+
+    if (isGrouped(paper)) {
+      const groups = paper.questions;
+      const instSpacing = 40;
+      docChildren.push(new Paragraph({ children: [new TextRun({ text: `1) Answer ${groups.map(g => `${g.questionNoA} or ${g.questionNoB}`).join(", ")}.`, italics: true, size: 18 })], spacing: { after: instSpacing } }));
+      docChildren.push(new Paragraph({ children: [new TextRun({ text: "2) Figures to the right indicate full marks.", italics: true, size: 18 })], spacing: { after: instSpacing } }));
+      docChildren.push(new Paragraph({ children: [new TextRun({ text: "3) Neat diagrams must be drawn wherever necessary.", italics: true, size: 18 })], spacing: { after: instSpacing } }));
+      docChildren.push(new Paragraph({ children: [new TextRun({ text: "4) Assume suitable data, if necessary.", italics: true, size: 18 })], spacing: { after: 300 } }));
+
+      const addSide = async (side, gMarks) => {
+        for (const sq of side) {
+          docChildren.push(
+            new Table({
+              width: { size: 100, type: WidthType.PERCENTAGE },
+              borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
+              rows: [
+                new TableRow({ children: [
+                  new TableCell({ width: { size: 5, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: sq.subLabel, bold: true, size: 20 })] })] }),
+                  new TableCell({ width: { size: 85, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: sq.question, size: 20 })] })] }),
+                  new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `[${gMarks}]`, bold: true, size: 20 })] })] }),
+                ]})
+              ]
+            })
+          );
+          
+          if (sq.imageUrl) {
+            const imgBuf = await fetchImageBuffer(sq.imageUrl);
+            if (imgBuf) {
+              docChildren.push(new Paragraph({
+                spacing: { before: 100, after: 100 },
+                indent: { left: 720 },
+                children: [
+                  new ImageRun({ data: imgBuf, transformation: { width: 320, height: 180 } })
+                ]
+              }));
+            }
+          }
+        }
+      };
+
+      for (const g of groups) {
+        docChildren.push(new Paragraph({ children: [new TextRun({ text: `${g.questionNoA})`, bold: true, size: 22 })], spacing: { before: 200 } }));
+        await addSide(g.sideA, g.eachMarks);
+        docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "OR", bold: true, size: 20, color: "111111" })], spacing: { before: 150, after: 150 } }));
+        docChildren.push(new Paragraph({ children: [new TextRun({ text: `${g.questionNoB})`, bold: true, size: 22 })] }));
+        await addSide(g.sideB, g.eachMarks);
+      }
+    } else {
+      docChildren.push(new Paragraph({ children: [new TextRun({ text: "Instructions: Attempt all sections. Read each question carefully.", italics: true, size: 18 })], spacing: { after: 300 } }));
+      const bySection = {};
+      (paper.questions || []).forEach(q => {
+        if (!bySection[q.section]) bySection[q.section] = [];
+        bySection[q.section].push(q);
+      });
+      const sectionMeta = {};
+      (paper.sections || []).forEach(s => { sectionMeta[s.section] = s; });
+
+      const sectionEntries = Object.entries(bySection);
+      for (let sIdx = 0; sIdx < sectionEntries.length; sIdx++) {
+        const [sec, qs] = sectionEntries[sIdx];
+        const meta = sectionMeta[sec];
+        docChildren.push(new Paragraph({ children: [new TextRun({ text: `Section ${sec} — Attempt Any ${meta?.attempt || qs.length}`, bold: true, size: 22 })], spacing: { before: 200, after: 100 } }));
+        for (let i = 0; i < qs.length; i++) {
+          const q = qs[i];
+          docChildren.push(
+            new Table({
+              width: { size: 100, type: WidthType.PERCENTAGE },
+              borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
+              rows: [
+                new TableRow({ children: [
+                  new TableCell({ width: { size: 8, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Q${parseInt(sec) || sIdx + 1}${String.fromCharCode(97 + i)}`, size: 20 })] })] }),
+                  new TableCell({ width: { size: 82, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: q.question || "", size: 20 })] })] }),
+                  new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: String(q.marks || ""), size: 20 })] })] }),
+                ]})
+              ]
+            })
+          );
+          
+          if (q.imageUrl) {
+            const imgBuf = await fetchImageBuffer(q.imageUrl);
+            if (imgBuf) {
+              docChildren.push(new Paragraph({
+                spacing: { before: 100, after: 100 },
+                indent: { left: 720 },
+                children: [
+                  new ImageRun({ data: imgBuf, transformation: { width: 320, height: 180 } })
+                ]
+              }));
+            }
+          }
+        }
+      }
+    }
+
+    const d = new Document({
+      creator: "QPGS",
+      title: `${paper.subject || "Unknown"} Question Paper`,
+      sections: [{ properties: { page: { margin: { top: 1000, right: 1000, bottom: 1000, left: 1000 } } }, children: docChildren }]
+    });
+
+    const blob = await Packer.toBlob(d);
+    saveAs(blob, `${paper.paperId || "paper"}.docx`);
+  };
+
   // ── Styles ────────────────────────────────────────────────────────────
   const glassCard    = { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", boxShadow: "0 8px 32px rgba(0,0,0,0.35)" };
   const filterSelect = { padding: "9px 14px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", color: "#e2e8f0", fontSize: "13px", outline: "none", cursor: "pointer" };
@@ -342,6 +526,10 @@ export default function MyPapers() {
                           style={{ padding: "5px 12px", background: "rgba(34,197,94,0.15)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: "7px", color: "#86efac", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
                           ⬇ PDF
                         </button>
+                        <button onClick={() => downloadPaperDOCX(paper)}
+                          style={{ padding: "5px 12px", background: "rgba(59,130,246,0.15)", border: "1px solid rgba(59,130,246,0.3)", borderRadius: "7px", color: "#93c5fd", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
+                          📄 Word
+                        </button>
                         <button onClick={() => deletePaper(paper.id)}
                           style={{ padding: "5px 12px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px", color: "#fca5a5", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
                           🗑
@@ -396,6 +584,10 @@ export default function MyPapers() {
                 <button onClick={() => downloadPaperPDF(viewPaper)}
                   style={{ padding: "8px 16px", background: "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
                   ⬇ Download PDF
+                </button>
+                <button onClick={() => downloadPaperDOCX(viewPaper)}
+                  style={{ padding: "8px 16px", background: "linear-gradient(135deg,#3b82f6,#2563eb)", border: "none", borderRadius: "8px", color: "#fff", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
+                  📄 Download Word
                 </button>
                 <button onClick={() => setViewPaper(null)}
                   style={{ padding: "8px 14px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "8px", color: "#94a3b8", fontSize: "14px", cursor: "pointer" }}>

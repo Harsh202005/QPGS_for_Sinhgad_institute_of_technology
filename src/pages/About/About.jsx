@@ -1,6 +1,11 @@
 import { Link } from "react-router-dom";
 import { useRef, useEffect } from "react";
 import logo from "../../assets/LOGO.png";
+import sinhgadLogo from "../../assets/sinhgad_logo.jpg";
+import harshImg from "../../assets/Harsh.png";
+import sanketImg from "../../assets/Sanket.jpg";
+import balajiImg from "../../assets/balaji.jpeg";
+import vinayakImg from "../../assets/vinayak.jpeg";
 
 export default function About() {
   const canvasRef = useRef(null);
@@ -8,39 +13,56 @@ export default function About() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    const particles = Array.from({ length: 60 }, () => ({
-      x: Math.random() * canvas.width, y: Math.random() * canvas.height,
-      r: Math.random() * 1.5 + 0.3, dx: (Math.random() - 0.5) * 0.3,
-      dy: (Math.random() - 0.5) * 0.3, o: Math.random() * 0.5 + 0.1,
+    let animationFrameId;
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Subtle, slow-moving particles for a premium professional feel
+    const particles = Array.from({ length: 40 }, () => ({
+      x: Math.random() * canvas.width, 
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.5 + 0.2, 
+      dx: (Math.random() - 0.5) * 0.15,
+      dy: (Math.random() - 0.5) * 0.15, 
+      o: Math.random() * 0.3 + 0.05,
     }));
-    let raf;
+
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       particles.forEach(p => {
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(148,163,255,${p.o})`; ctx.fill();
+        ctx.beginPath(); 
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(148,163,255,${p.o})`; 
+        ctx.fill();
         p.x += p.dx; p.y += p.dy;
         if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
         if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
       });
-      raf = requestAnimationFrame(draw);
+      animationFrameId = requestAnimationFrame(draw);
     };
     draw();
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(animationFrameId);
+    };
   }, []);
 
   const team = [
     {
       name: "Harsh Murkewar",
-      role: "Lead Developer & Creator of QPGS",
+      role: "Lead Developer & Architect",
       avatar: "👨‍💻",
+      image: harshImg,
       badge: "Creator",
       dept: "Information Technology",
       institution: "Sinhgad Institute of Technology, Lonavala",
-      desc: "Designed and built QPGS from the ground up — from Firebase architecture and role-based access to PDF generation and the full UI. Passionate about building tools that reduce manual work for educators.",
-      skills: ["React", "Firebase", "Node.js", "UI/UX", "PDF Generation"],
+      desc: "Designed and built the core architecture of QPGS. Passionate about leveraging cloud technologies to reduce manual academic workloads and streamline institutional operations.",
+      skills: ["React", "Firebase architecture", "UI/UX", "Document Generation"],
       contact: {
         email: "harshmurkewar20@gmail.com",
         phone: "+91 83298 08472",
@@ -48,35 +70,38 @@ export default function About() {
     },
     {
       name: "Sanket Bhapkar",
-      role: "Frontend Developer & UI Designer",
+      role: "Frontend Engineer & UI Designer",
       avatar: "🎨",
+      image: sanketImg,
       badge: "Frontend",
       dept: "Information Technology",
       institution: "Sinhgad Institute of Technology, Lonavala",
-      desc: "Contributed to the visual design and frontend architecture of QPGS. Focused on creating intuitive, responsive interfaces that make the platform easy to use for both staff and administrators.",
-      skills: ["React", "CSS", "UI Design", "Responsive Layout", "Figma"],
+      desc: "Architected the user interface to ensure a seamless, intuitive experience for faculty members. Focused on responsive design and accessible data visualization dashboards.",
+      skills: ["React", "CSS Architecture", "Interface Design", "Figma"],
       contact: null,
     },
     {
       name: "Balaji Uplenchwar",
-      role: "Backend Developer & Database Engineer",
+      role: "Backend & Database Engineer",
       avatar: "🛠️",
+      image: balajiImg,
       badge: "Backend",
       dept: "Information Technology",
       institution: "Sinhgad Institute of Technology, Lonavala",
-      desc: "Worked on the backend logic, Firestore data modelling, and security rules. Ensured data integrity across the question bank, paper generation pipeline, and user role management.",
-      skills: ["Firebase", "Firestore", "Security Rules", "REST APIs", "Node.js"],
+      desc: "Developed the robust Firestore data models, secure role-based access rules, and optimized data querying to handle thousands of questions and simultaneous exam generations.",
+      skills: ["Firebase Security", "NoSQL Data Modeling", "API Engineering"],
       contact: null,
     },
     {
       name: "Vinayak Godse",
-      role: "QA Engineer & Documentation",
+      role: "Quality Assurance & Documentation",
       avatar: "🧪",
+      image: vinayakImg,
       badge: "QA",
       dept: "Information Technology",
       institution: "Sinhgad Institute of Technology, Lonavala",
-      desc: "Handled end-to-end testing, bug reporting, and documentation for QPGS. Ensured the platform performs reliably across different roles, devices, and edge cases before deployment.",
-      skills: ["Testing", "Documentation", "Bug Tracking", "Firebase Console", "Git"],
+      desc: "Ensured enterprise-grade reliability through rigorous edge-case testing. Authored comprehensive documentation to ease the onboarding process for new educational institutes.",
+      skills: ["System Testing", "Technical Writing", "Workflow Validation"],
       contact: null,
     },
   ];
@@ -96,120 +121,135 @@ export default function About() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(135deg,#060d1f 0%,#0a1628 40%,#0d1f3c 70%,#0a1628 100%)", color: "#e2e8f0", fontFamily: "'Segoe UI',system-ui,sans-serif", overflowX: "hidden", position: "relative" }}>
-
+    <div style={{ minHeight: "100vh", background: "#020617", color: "#e2e8f0", fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif", overflowX: "hidden", position: "relative" }}>
+      
+      {/* Background Effects */}
       <canvas ref={canvasRef} style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
-      <div style={{ position: "fixed", top: "-100px", left: "-100px", width: "500px", height: "500px", background: "radial-gradient(circle,rgba(99,102,241,0.12) 0%,transparent 70%)", pointerEvents: "none", zIndex: 0 }} />
-      <div style={{ position: "fixed", bottom: "-100px", right: "-100px", width: "600px", height: "600px", background: "radial-gradient(circle,rgba(139,92,246,0.1) 0%,transparent 70%)", pointerEvents: "none", zIndex: 0 }} />
+      <div style={{ position: "fixed", top: "0", left: "0", width: "100%", height: "100%", background: "radial-gradient(circle at 50% 0%, rgba(30,58,138,0.15) 0%, transparent 60%)", pointerEvents: "none", zIndex: 0 }} />
+      <div style={{ position: "fixed", bottom: "-200px", right: "-200px", width: "800px", height: "800px", background: "radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%)", pointerEvents: "none", zIndex: 0 }} />
 
       <div style={{ position: "relative", zIndex: 1 }}>
-
+        
         {/* Navbar */}
-        <nav style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 64px", borderBottom: "1px solid rgba(255,255,255,0.06)", backdropFilter: "blur(12px)", background: "rgba(6,13,31,0.6)", position: "sticky", top: 0, zIndex: 100 }}>
+        <nav style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "20px 64px", borderBottom: "1px solid rgba(255,255,255,0.05)", backdropFilter: "blur(20px)", background: "rgba(2,6,23,0.7)", position: "sticky", top: 0, zIndex: 100 }}>
           <Link to="/">
             <img src={logo} alt="QPGS" style={{ height: "38px", objectFit: "contain" }} />
           </Link>
           <div style={{ display: "flex", gap: "36px", alignItems: "center" }}>
             {[["Home", "/"], ["Features", "/#features"], ["Contact", "/#contact"]].map(([label, href]) => (
               <a key={label} href={href} style={{ color: "#94a3b8", textDecoration: "none", fontSize: "14px", fontWeight: "500", transition: "color 0.2s" }}
-                onMouseEnter={e => e.target.style.color = "#e2e8f0"}
+                onMouseEnter={e => e.target.style.color = "#f8fafc"}
                 onMouseLeave={e => e.target.style.color = "#94a3b8"}>
                 {label}
               </a>
             ))}
-            <Link to="/login" style={{ padding: "8px 22px", border: "1px solid rgba(99,102,241,0.6)", borderRadius: "8px", color: "#a5b4fc", fontSize: "14px", fontWeight: "600", textDecoration: "none", background: "rgba(99,102,241,0.08)" }}>
-              Login
+            <Link to="/login" style={{ padding: "8px 24px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", color: "#f8fafc", fontSize: "14px", fontWeight: "600", textDecoration: "none", transition: "all 0.2s" }}
+              onMouseEnter={e => { e.currentTarget.style.background="rgba(255,255,255,0.1)"; e.currentTarget.style.borderColor="rgba(255,255,255,0.2)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background="rgba(255,255,255,0.05)"; e.currentTarget.style.borderColor="rgba(255,255,255,0.1)"; }}>
+              Portal Login
             </Link>
           </div>
         </nav>
 
-        {/* Hero */}
-        <section style={{ textAlign: "center", padding: "72px 64px 48px", maxWidth: "900px", margin: "0 auto" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: "100px", padding: "6px 14px", fontSize: "12px", color: "#a5b4fc", fontWeight: "600", marginBottom: "24px", letterSpacing: "0.04em" }}>
-            ✦ ABOUT US
+        {/* Hero Section */}
+        <section style={{ textAlign: "center", padding: "100px 64px 60px", maxWidth: "1000px", margin: "0 auto" }}>
+          <div style={{ display: "inline-block", background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: "100px", padding: "6px 16px", color: "#818cf8", fontSize: "13px", fontWeight: "600", letterSpacing: "0.05em", marginBottom: "24px" }}>
+            ABOUT THE PLATFORM
           </div>
-          <h1 style={{ fontSize: "clamp(32px,5vw,52px)", fontWeight: "900", lineHeight: 1.1, margin: "0 0 20px", letterSpacing: "-0.03em", color: "#f1f5f9" }}>
-            The People Behind{" "}
-            <span style={{ background: "linear-gradient(135deg,#818cf8 0%,#a78bfa 50%,#60a5fa 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-              QPGS
-            </span>
+          <h1 style={{ fontSize: "clamp(40px, 6vw, 64px)", fontWeight: "800", lineHeight: 1.1, margin: "0 0 24px", color: "#f8fafc", letterSpacing: "-0.03em" }}>
+            Built for Educators.<br />
+            <span style={{ color: "#818cf8" }}>Designed for Excellence.</span>
           </h1>
-          <p style={{ fontSize: "17px", color: "#64748b", lineHeight: 1.7, margin: 0, maxWidth: "600px", marginInline: "auto" }}>
-            QPGS was built with a singular vision — to eliminate the manual effort of creating exam papers and empower educators to focus on what matters most: teaching.
+          <p style={{ fontSize: "18px", color: "#94a3b8", lineHeight: 1.6, margin: "0 auto", maxWidth: "700px" }}>
+            QPGS is an enterprise-grade academic utility designed to eliminate the tedious, manual effort of drafting examination papers. We empower educational institutions to maintain high academic standards while saving thousands of faculty hours.
           </p>
         </section>
 
-        {/* Platform info cards */}
-        <section style={{ padding: "0 64px 60px", maxWidth: "1100px", margin: "0 auto" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: "14px", marginBottom: "64px" }}>
-            {[
-              { icon: "🌐", label: "Platform",  value: "Enterprise Web Application"  },
-              { icon: "🏫", label: "Built For", value: "Any Educational Institution" },
-              { icon: "🔒", label: "Access",    value: "Role-Based (Staff & Admin)"  },
-              { icon: "📄", label: "Output",    value: "Branded PDF Question Papers" },
-            ].map(({ icon, label, value }) => (
-              <div key={label} style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "14px", padding: "22px", transition: "all 0.2s" }}
-                onMouseEnter={e => { e.currentTarget.style.background = "rgba(99,102,241,0.08)"; e.currentTarget.style.borderColor = "rgba(99,102,241,0.25)"; e.currentTarget.style.transform = "translateY(-3px)"; }}
-                onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; e.currentTarget.style.transform = "translateY(0)"; }}>
-                <div style={{ fontSize: "26px", marginBottom: "10px" }}>{icon}</div>
-                <p style={{ margin: "0 0 4px", fontSize: "10px", color: "#475569", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</p>
-                <p style={{ margin: 0, fontSize: "13px", color: "#cbd5e1", fontWeight: "600", lineHeight: 1.4 }}>{value}</p>
-              </div>
-            ))}
+        {/* Our Story / Institute Focus */}
+        <section style={{ padding: "40px 64px 80px", maxWidth: "1200px", margin: "0 auto" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "40px", alignItems: "center" }}>
+            
+            <div style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "24px", padding: "48px", position: "relative", overflow: "hidden" }}>
+              <div style={{ position: "absolute", top: 0, right: 0, width: "300px", height: "300px", background: "radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 70%)", pointerEvents: "none" }} />
+              <img src={sinhgadLogo} alt="Sinhgad Institute" style={{ height:"60px", opacity: 0.9, marginBottom: "24px", borderRadius: "8px", objectFit: "contain" }} />
+              <h2 style={{ fontSize: "28px", fontWeight: "700", color: "#f8fafc", marginBottom: "20px", letterSpacing: "-0.01em" }}>Rooted in Real Academic Needs</h2>
+              <p style={{ fontSize: "15px", color: "#cbd5e1", lineHeight: 1.7, marginBottom: "20px" }}>
+                The concept for QPGS was born at the <strong>Sinhgad Institute of Technology, Lonavala</strong>. As technologists working closely with faculty, our founding team observed the massive administrative overhead faced by professors during exam seasons.
+              </p>
+              <p style={{ fontSize: "15px", color: "#94a3b8", lineHeight: 1.7, margin: 0 }}>
+                Drafting papers manually, ensuring correct formatting, mapping Course Outcomes (COs), balancing difficulty levels, and undergoing rigorous HOD reviews took weeks. QPGS automates this entire pipeline, allowing perfectly formatted papers to be generated in seconds.
+              </p>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+              {[
+                { title: "Standardization", desc: "Automated, perfectly formatted PDF outputs carrying the institute's official branding.", icon: "📑" },
+                { title: "Security", desc: "Role-based access controls ensure only approved questions reach the secure final paper.", icon: "🔒" },
+                { title: "Efficiency", desc: "Bulk Excel uploads and AI-driven generation reduce a week's work to mere minutes.", icon: "⚡" },
+                { title: "Analytics", desc: "Strict adherence to Course Outcomes (CO) and balanced difficulty distributions.", icon: "📊" },
+              ].map(feature => (
+                <div key={feature.title} style={{ background: "rgba(30,41,59,0.4)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "16px", padding: "24px", transition: "all 0.2s" }}
+                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(40,53,75,0.6)"; e.currentTarget.style.borderColor = "rgba(99,102,241,0.3)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = "rgba(30,41,59,0.4)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.06)"; }}>
+                  <div style={{ fontSize: "28px", marginBottom: "12px" }}>{feature.icon}</div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "600", color: "#f1f5f9", marginBottom: "8px" }}>{feature.title}</h3>
+                  <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.5, margin: 0 }}>{feature.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* The Team */}
+        <section style={{ padding: "0 64px 100px", maxWidth: "1200px", margin: "0 auto" }}>
+          <div style={{ textAlign: "center", marginBottom: "50px" }}>
+            <h2 style={{ fontSize: "32px", fontWeight: "800", color: "#f8fafc", margin: "0 0 12px", letterSpacing: "-0.02em" }}>The Engineering Team</h2>
+            <p style={{ margin: "0 auto", fontSize: "16px", color: "#94a3b8", maxWidth: "600px" }}>
+              A dedicated group of technologists from Sinhgad Institute of Technology, committed to advancing educational administration.
+            </p>
           </div>
 
-          {/* Team section heading */}
-          <div style={{ textAlign: "center", marginBottom: "40px" }}>
-            <p style={{ fontSize: "12px", color: "#6366f1", fontWeight: "700", letterSpacing: "0.1em", textTransform: "uppercase", margin: "0 0 10px" }}>TEAM</p>
-            <h2 style={{ fontSize: "32px", fontWeight: "800", color: "#f1f5f9", margin: "0 0 10px", letterSpacing: "-0.02em" }}>Meet the Team</h2>
-            <p style={{ margin: 0, fontSize: "14px", color: "#475569" }}>The minds that brought QPGS to life</p>
-          </div>
-
-          {/* Team grid — creator full width, rest in 3 columns */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-
-            {/* Harsh — full width featured card */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+            {/* Lead member - Full Width */}
             {(() => {
               const member = team[0];
               const bc = badgeColors[member.badge];
-              const ag = avatarGradients[member.badge];
               return (
-                <div key={member.name}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: "24px", padding: "40px 48px", backdropFilter: "blur(16px)", boxShadow: "0 8px 32px rgba(0,0,0,0.3), 0 0 0 1px rgba(99,102,241,0.1)", position: "relative", overflow: "hidden" }}>
-                  <div style={{ position: "absolute", top: "-60px", right: "-60px", width: "240px", height: "240px", background: "radial-gradient(circle,rgba(99,102,241,0.15) 0%,transparent 70%)", pointerEvents: "none" }} />
-                  <div style={{ display: "flex", gap: "32px", alignItems: "flex-start", flexWrap: "wrap", position: "relative", zIndex: 1 }}>
+                <div key={member.name} style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "24px", padding: "40px", position: "relative", overflow: "hidden", transition: "all 0.3s" }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.borderColor = bc.border; e.currentTarget.style.boxShadow = `0 10px 40px -10px ${bc.bg}`; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.05)"; e.currentTarget.style.boxShadow = "none"; }}>
+                  
+                  <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "4px", background: avatarGradients[member.badge] }} />
+                  
+                  <div style={{ display: "flex", gap: "32px", alignItems: "flex-start", flexWrap: "wrap", zIndex: 1, position: "relative" }}>
                     <div style={{ flexShrink: 0 }}>
-                      <div style={{ width: "90px", height: "90px", borderRadius: "50%", background: ag, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "38px", boxShadow: "0 8px 32px rgba(99,102,241,0.4)", border: "3px solid rgba(99,102,241,0.3)" }}>
-                        {member.avatar}
+                      <div style={{ width: "120px", height: "120px", borderRadius: "20px", background: "rgba(255,255,255,0.03)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "48px", border: "1px solid rgba(255,255,255,0.08)", overflow: "hidden" }}>
+                        {member.image ? <img src={member.image} alt={member.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : member.avatar}
                       </div>
                     </div>
+                    
                     <div style={{ flex: 1, minWidth: "260px" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "6px" }}>
-                        <h3 style={{ margin: 0, fontSize: "22px", fontWeight: "800", color: "#f1f5f9" }}>{member.name}</h3>
-                        <span style={{ padding: "3px 12px", borderRadius: "20px", fontSize: "11px", fontWeight: "700", background: bc.bg, color: bc.color, border: `1px solid ${bc.border}` }}>
-                          {member.badge}
-                        </span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "8px" }}>
+                        <h3 style={{ margin: 0, fontSize: "24px", fontWeight: "800", color: "#f8fafc" }}>{member.name}</h3>
+                        <span style={{ padding: "4px 12px", borderRadius: "20px", fontSize: "11px", fontWeight: "700", background: bc.bg, color: bc.color, border: `1px solid ${bc.border}` }}>Team Lead</span>
                       </div>
-                      <p style={{ margin: "0 0 4px", fontSize: "14px", color: "#6366f1", fontWeight: "600" }}>{member.role}</p>
-                      <p style={{ margin: "0 0 4px", fontSize: "12px", color: "#475569" }}>{member.dept}</p>
-                      <p style={{ margin: "0 0 18px", fontSize: "12px", color: "#475569" }}>{member.institution}</p>
-                      <p style={{ margin: "0 0 18px", fontSize: "14px", color: "#94a3b8", lineHeight: 1.7 }}>{member.desc}</p>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "22px" }}>
+                      <p style={{ margin: "0 0 4px", fontSize: "15px", color: bc.color, fontWeight: "600" }}>{member.role}</p>
+                      <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#64748b" }}>{member.institution}</p>
+                      <p style={{ margin: "0 0 20px", fontSize: "15px", color: "#94a3b8", lineHeight: 1.7, maxWidth: "800px" }}>{member.desc}</p>
+                      
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "24px" }}>
                         {member.skills.map(s => (
-                          <span key={s} style={{ padding: "4px 12px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: "rgba(99,102,241,0.12)", color: "#a5b4fc", border: "1px solid rgba(99,102,241,0.25)" }}>{s}</span>
+                          <span key={s} style={{ padding: "4px 12px", borderRadius: "6px", fontSize: "11px", fontWeight: "600", background: "rgba(255,255,255,0.03)", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.05)" }}>{s}</span>
                         ))}
                       </div>
-                      <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
-                        <a href={`mailto:${member.contact.email}`}
-                          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "8px", color: "#cbd5e1", fontSize: "13px", textDecoration: "none", transition: "all 0.2s" }}
-                          onMouseEnter={e => { e.currentTarget.style.background = "rgba(99,102,241,0.15)"; e.currentTarget.style.borderColor = "rgba(99,102,241,0.35)"; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.12)"; }}>
-                          📧 {member.contact.email}
+
+                      <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+                        <a href={`mailto:${member.contact.email}`} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px", color: "#cbd5e1", fontSize: "13px", textDecoration: "none", transition: "all 0.2s" }}
+                          onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"} onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}>
+                          ✉️ {member.contact.email}
                         </a>
-                        <a href={`tel:${member.contact.phone}`}
-                          style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "8px", color: "#cbd5e1", fontSize: "13px", textDecoration: "none", transition: "all 0.2s" }}
-                          onMouseEnter={e => { e.currentTarget.style.background = "rgba(99,102,241,0.15)"; e.currentTarget.style.borderColor = "rgba(99,102,241,0.35)"; }}
-                          onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.12)"; }}>
+                        <a href={`tel:${member.contact.phone}`} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px 16px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px", color: "#cbd5e1", fontSize: "13px", textDecoration: "none", transition: "all 0.2s" }}
+                          onMouseEnter={e => e.currentTarget.style.background = "rgba(255,255,255,0.08)"} onMouseLeave={e => e.currentTarget.style.background = "rgba(255,255,255,0.04)"}>
                           📞 {member.contact.phone}
                         </a>
                       </div>
@@ -219,46 +259,46 @@ export default function About() {
               );
             })()}
 
-            {/* Remaining 3 members in a grid */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "20px" }}>
+            {/* Rest in a 3-col grid */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "24px" }}>
               {team.slice(1).map((member) => {
                 const bc = badgeColors[member.badge];
-                const ag = avatarGradients[member.badge];
                 return (
-                  <div key={member.name}
-                    style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "20px", padding: "28px", backdropFilter: "blur(16px)", position: "relative", overflow: "hidden", transition: "all 0.2s" }}
-                    onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.borderColor = "rgba(99,102,241,0.25)"; e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = "0 12px 40px rgba(0,0,0,0.3)"; }}
-                    onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.04)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)"; e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; }}>
-
-                    {/* Subtle glow per badge color */}
-                    <div style={{ position: "absolute", top: "-40px", right: "-40px", width: "140px", height: "140px", background: `radial-gradient(circle,${bc.bg} 0%,transparent 70%)`, pointerEvents: "none" }} />
-
-                    <div style={{ position: "relative", zIndex: 1 }}>
-                      {/* Avatar + badge */}
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                        <div style={{ width: "64px", height: "64px", borderRadius: "50%", background: ag, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px", border: `2px solid ${bc.border}`, boxShadow: `0 4px 16px ${bc.bg}` }}>
-                          {member.avatar}
-                        </div>
-                        <span style={{ padding: "3px 12px", borderRadius: "20px", fontSize: "11px", fontWeight: "700", background: bc.bg, color: bc.color, border: `1px solid ${bc.border}` }}>
-                          {member.badge}
-                        </span>
-                      </div>
-
-                      {/* Name & role */}
-                      <h3 style={{ margin: "0 0 4px", fontSize: "17px", fontWeight: "800", color: "#f1f5f9" }}>{member.name}</h3>
-                      <p style={{ margin: "0 0 2px", fontSize: "13px", color: bc.color, fontWeight: "600" }}>{member.role}</p>
-                      <p style={{ margin: "0 0 14px", fontSize: "11px", color: "#475569" }}>{member.dept}</p>
-
-                      {/* Desc */}
-                      <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#64748b", lineHeight: 1.65 }}>{member.desc}</p>
-
-                      {/* Skills */}
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                        {member.skills.map(s => (
-                          <span key={s} style={{ padding: "3px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "600", background: bc.bg, color: bc.color, border: `1px solid ${bc.border}` }}>{s}</span>
-                        ))}
+                  <div key={member.name} style={{ background: "rgba(15,23,42,0.6)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "20px", padding: "32px", position: "relative", overflow: "hidden", transition: "all 0.3s" }}
+                    onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.borderColor = bc.border; e.currentTarget.style.boxShadow = `0 10px 30px -10px ${bc.bg}`; }}
+                    onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.05)"; e.currentTarget.style.boxShadow = "none"; }}>
+                    
+                    <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "4px", background: avatarGradients[member.badge] }} />
+                    
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "20px" }}>
+                      <div style={{ fontSize: "32px", background: "rgba(255,255,255,0.03)", width: "64px", height: "64px", borderRadius: "14px", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.05)", overflow: "hidden" }}>
+                        {member.image ? <img src={member.image} alt={member.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : member.avatar}
                       </div>
                     </div>
+
+                    <h3 style={{ margin: "0 0 4px", fontSize: "20px", fontWeight: "700", color: "#f8fafc" }}>{member.name}</h3>
+                    <p style={{ margin: "0 0 16px", fontSize: "14px", color: bc.color, fontWeight: "500" }}>{member.role}</p>
+                    
+                    <p style={{ margin: "0 0 24px", fontSize: "13px", color: "#94a3b8", lineHeight: 1.6, minHeight: "80px" }}>{member.desc}</p>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                      {member.skills.map(s => (
+                        <span key={s} style={{ padding: "4px 10px", borderRadius: "6px", fontSize: "11px", fontWeight: "600", background: "rgba(255,255,255,0.03)", color: "#cbd5e1", border: "1px solid rgba(255,255,255,0.05)" }}>{s}</span>
+                      ))}
+                    </div>
+
+                    {member.contact && (
+                      <div style={{ marginTop: "24px", paddingTop: "20px", borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+                        <a href={`mailto:${member.contact.email}`} style={{ display: "block", color: "#94a3b8", fontSize: "13px", textDecoration: "none", marginBottom: "6px" }}
+                           onMouseEnter={e => e.target.style.color = "#f8fafc"} onMouseLeave={e => e.target.style.color = "#94a3b8"}>
+                          ✉️ {member.contact.email}
+                        </a>
+                        <a href={`tel:${member.contact.phone}`} style={{ display: "block", color: "#94a3b8", fontSize: "13px", textDecoration: "none" }}
+                           onMouseEnter={e => e.target.style.color = "#f8fafc"} onMouseLeave={e => e.target.style.color = "#94a3b8"}>
+                          📞 {member.contact.phone}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -266,33 +306,39 @@ export default function About() {
           </div>
         </section>
 
-        {/* Mission */}
-        <section style={{ padding: "0 64px 80px", maxWidth: "1100px", margin: "0 auto" }}>
-          <div style={{ background: "linear-gradient(135deg,rgba(99,102,241,0.12) 0%,rgba(139,92,246,0.08) 100%)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: "20px", padding: "48px", textAlign: "center" }}>
-            <div style={{ fontSize: "40px", marginBottom: "16px" }}>🎯</div>
-            <h2 style={{ fontSize: "26px", fontWeight: "800", color: "#f1f5f9", margin: "0 0 12px", letterSpacing: "-0.02em" }}>Our Mission</h2>
-            <p style={{ color: "#64748b", fontSize: "15px", lineHeight: 1.8, maxWidth: "600px", margin: "0 auto 28px" }}>
-              To give every educational institution — large or small — the tools to generate high-quality, balanced, and professional exam papers without manual effort, ensuring academic integrity and saving educators hours every semester.
+        {/* CTA */}
+        <section style={{ padding: "0 64px 80px", maxWidth: "1000px", margin: "0 auto" }}>
+          <div style={{ background: "linear-gradient(135deg, rgba(30,58,138,0.4) 0%, rgba(15,23,42,0.8) 100%)", border: "1px solid rgba(59,130,246,0.3)", borderRadius: "24px", padding: "50px", textAlign: "center", position: "relative", overflow: "hidden" }}>
+            <div style={{ position: "absolute", top: "-100px", left: "50%", transform: "translateX(-50%)", width: "300px", height: "300px", background: "radial-gradient(circle, rgba(59,130,246,0.2) 0%, transparent 70%)", pointerEvents: "none" }} />
+            
+            <h2 style={{ fontSize: "32px", fontWeight: "800", color: "#f8fafc", margin: "0 0 16px", letterSpacing: "-0.01em", position: "relative", zIndex: 1 }}>Upgrade Your Institution's Workflow</h2>
+            <p style={{ color: "#94a3b8", fontSize: "16px", lineHeight: 1.6, maxWidth: "600px", margin: "0 auto 32px", position: "relative", zIndex: 1 }}>
+              Join forward-thinking institutes in replacing manual exam drafting with secure, automated, and standardized intelligence.
             </p>
-            <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
-              <Link to="/register" style={{ padding: "11px 28px", background: "linear-gradient(135deg,#6366f1,#8b5cf6)", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", textDecoration: "none", boxShadow: "0 8px 24px rgba(99,102,241,0.4)" }}>
-                Get Started
+            <div style={{ display: "flex", gap: "16px", justifyContent: "center", position: "relative", zIndex: 1 }}>
+              <Link to="/register" style={{ padding: "14px 32px", background: "#3b82f6", borderRadius: "12px", color: "#fff", fontSize: "15px", fontWeight: "600", textDecoration: "none", transition: "all 0.2s", boxShadow: "0 8px 20px -6px rgba(59,130,246,0.5)" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "#2563eb"; e.currentTarget.style.transform = "translateY(-2px)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "#3b82f6"; e.currentTarget.style.transform = "translateY(0)"; }}>
+                Request Institute Access
               </Link>
-              <Link to="/" style={{ padding: "11px 28px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", color: "#cbd5e1", fontSize: "14px", fontWeight: "600", textDecoration: "none" }}>
-                Back to Home
+              <Link to="/#contact" style={{ padding: "14px 32px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "12px", color: "#f8fafc", fontSize: "15px", fontWeight: "600", textDecoration: "none", transition: "all 0.2s" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; }}>
+                Contact Support
               </Link>
             </div>
           </div>
         </section>
 
         {/* Footer */}
-        <footer style={{ borderTop: "1px solid rgba(255,255,255,0.06)", padding: "24px 64px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <img src={logo} alt="QPGS" style={{ height: "28px", opacity: 0.6 }} />
-          <p style={{ color: "#334155", fontSize: "12px", margin: 0 }}>© {new Date().getFullYear()} QPGS — Developed by Harsh Murkewar & Team</p>
+        <footer style={{ borderTop: "1px solid rgba(255,255,255,0.05)", padding: "32px 64px", display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(2,6,23,0.8)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <img src={logo} alt="QPGS" style={{ height: "24px", opacity: 0.8 }} />
+            <span style={{ color: "#64748b", fontSize: "13px", fontWeight: "500" }}>Question Paper Generation System</span>
+          </div>
+          <p style={{ color: "#475569", fontSize: "13px", margin: 0, fontWeight: "500" }}>© {new Date().getFullYear()} Developed at Sinhgad Institute of Technology</p>
         </footer>
       </div>
-
-      <style>{`@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16px)} }`}</style>
     </div>
   );
 }

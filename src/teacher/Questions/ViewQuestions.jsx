@@ -4,6 +4,8 @@ import { collection, getDocs, deleteDoc, doc, updateDoc } from "firebase/firesto
 import { FaSearch, FaTrash, FaDatabase, FaCheck, FaTimes, FaPen } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
 import { getAllSubjects } from "../../utils/subjectService";
+import QuestionMedia from "../../components/QuestionMedia/QuestionMedia";
+import { useImageUpload } from "../../hooks/useImageUpload";
 
 const ROWS_PER_PAGE = 10;
 
@@ -21,6 +23,7 @@ function ViewQuestions() {
   const [editingId, setEditingId] = useState(null);
   const [editData,  setEditData]  = useState({});
   const [saving,    setSaving]    = useState(false);
+  const { uploadImage, uploading: imgUploading, progress: imgProgress } = useImageUpload();
 
   const isPrivileged = me.role === "admin" || me.role === "hod";
 
@@ -60,6 +63,7 @@ function ViewQuestions() {
       Marks:          q.Marks          ?? "",
       CO:             q.CO             || "",
       "Level of que": q["Level of que"] || "",
+      imageUrl:       q.imageUrl       || "",
     });
   };
 
@@ -74,6 +78,7 @@ function ViewQuestions() {
       const dataToSave = {
         ...editData,
         Marks: editData.Marks !== "" ? Number(editData.Marks) : editData.Marks,
+        imageUrl: editData.imageUrl || "",
       };
       await updateDoc(doc(db, "questions", id), dataToSave);
       setQuestions(prev => prev.map(q => q.id === id ? { ...q, ...dataToSave } : q));
@@ -252,12 +257,38 @@ function ViewQuestions() {
                         {(currentPage-1)*ROWS_PER_PAGE+idx+1}
                       </td>
 
-                      <td style={{ padding:"10px 16px", maxWidth:"300px" }}>
+                      <td style={{ padding: "10px 16px", maxWidth: "300px" }}>
                         {isEditing ? (
-                          <textarea value={editData.Question} onChange={e => setEditData(p=>({...p,Question:e.target.value}))} rows={2} style={{...inStyle,resize:"vertical"}} />
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                            <textarea value={editData.Question} onChange={e => setEditData(p=>({...p,Question:e.target.value}))} rows={2} style={{...inStyle,resize:"vertical"}} />
+                            <p style={{ margin: 0, fontSize: "10px", color: "#475569" }}>
+                              💡 <code style={{ color: "#a5b4fc" }}>$math$</code> inline · <code style={{ color: "#a5b4fc" }}>$$math$$</code> block
+                            </p>
+                            {/* Inline image upload */}
+                            {editData.imageUrl ? (
+                              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                                <img src={editData.imageUrl} alt="q-img" style={{ height: "48px", borderRadius: "4px", objectFit: "contain", border: "1px solid rgba(255,255,255,0.1)" }} />
+                                <button type="button" onClick={() => setEditData(p=>({...p,imageUrl:""}))} style={{ padding: "3px 8px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "5px", color: "#fca5a5", fontSize: "10px", cursor: "pointer" }}>✕ Remove</button>
+                              </div>
+                            ) : (
+                              <label htmlFor={`imgInput-${q.id}`} style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "4px 10px", background: "rgba(255,255,255,0.05)", border: "1px dashed rgba(255,255,255,0.2)", borderRadius: "6px", cursor: imgUploading ? "not-allowed" : "pointer", fontSize: "11px", color: "#94a3b8" }}>
+                                {imgUploading ? `⏳ ${imgProgress}%` : "📷 Add Image"}
+                                <input id={`imgInput-${q.id}`} type="file" accept="image/*" style={{ display: "none" }} disabled={imgUploading}
+                                  onChange={async (ev) => {
+                                    const f = ev.target.files[0]; if (!f) return;
+                                    try { const url = await uploadImage(f); setEditData(p=>({...p,imageUrl:url})); }
+                                    catch (err) { alert("Upload failed: " + err.message); }
+                                  }} />
+                              </label>
+                            )}
+                          </div>
                         ) : (
-                          <div style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", color:"#e2e8f0", cursor: isPrivileged ? "pointer" : "default" }} title={q.Question}
-                            onClick={isPrivileged ? () => startEdit(q) : undefined}>{q.Question}</div>
+                          <QuestionMedia
+                            text={q.Question}
+                            imageUrl={q.imageUrl}
+                            compact={true}
+                            style={{ color: "#e2e8f0", fontSize: "13px", cursor: isPrivileged ? "pointer" : "default" }}
+                          />
                         )}
                       </td>
 

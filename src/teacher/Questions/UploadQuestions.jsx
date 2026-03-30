@@ -1,8 +1,10 @@
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import { db } from "../../firebase/config";
-import { collection, getDocs, query, where, Timestamp, writeBatch, doc } from "firebase/firestore";
+import { collection, getDocs, query, where, Timestamp, writeBatch, doc, addDoc } from "firebase/firestore";
 import { useAuth } from "../../context/AuthContext";
+import { useImageUpload } from "../../hooks/useImageUpload";
+import QuestionMedia from "../../components/QuestionMedia/QuestionMedia";
 
 const REQUIRED     = ["Department","Semester","Subject","Question","Marks","Level of que"];
 const VALID_LEVELS = ["Easy","Medium","Difficult"];
@@ -39,6 +41,31 @@ export default function UploadQuestions() {
   const [dragOver,  setDragOver]  = useState(false);
   const [stats,     setStats]     = useState(null);
   const [dupes,     setDupes]     = useState([]);
+
+  // ── Single-question manual form ───────────────────────────────────────
+  const EMPTY_SINGLE = { Question: "", Subject: "", Department: "", Semester: "", Marks: "", "Level of que": "Medium", CO: "", imageUrl: "" };
+  const [single,         setSingle]         = useState(EMPTY_SINGLE);
+  const [singleDone,     setSingleDone]     = useState(false);
+  const [singleSaving,   setSingleSaving]   = useState(false);
+  const [showSingleForm, setShowSingleForm] = useState(false);
+  const { uploadImage, uploading: imgUploading, progress: imgProgress } = useImageUpload();
+
+  // ── Bulk Image Upload Tracking ──
+  const [activeRowUpload, setActiveRowUpload] = useState(null);
+
+  const handleRowImageUpload = async (rowIndex, file) => {
+    if (!file) return;
+    setActiveRowUpload(rowIndex);
+    try {
+      const url = await uploadImage(file);
+      setRows(prev => {
+        const newRows = [...prev];
+        newRows[rowIndex] = { ...newRows[rowIndex], imageUrl: url };
+        return newRows;
+      });
+    } catch (err) { alert("Upload failed: " + err.message); }
+    finally { setActiveRowUpload(null); }
+  };
 
   if (me.loading) {
     return (
@@ -244,6 +271,8 @@ export default function UploadQuestions() {
           semester:        normaliseSemester(row.Semester),
           marks:           Number(row.Marks),
           "Level of que":  normaliseLevel(row["Level of que"]),
+          co:              row.CO?.trim()                    || "",
+          imageUrl:        row.imageUrl                      || "",
           status:          "pending",
           submittedBy:     me.uid,
           submittedByName: me.name || "",
@@ -276,6 +305,51 @@ export default function UploadQuestions() {
     setDone(false); setStats(null); setDupes([]);
   };
 
+  // ── Submit single question ─────────────────────────────────────────────
+  const submitSingle = async () => {
+    if (!single.Question.trim())           { alert("Question text is required."); return; }
+    if (!single.Subject.trim())            { alert("Subject is required."); return; }
+    if (!single.Department.trim())         { alert("Department is required."); return; }
+    if (!single.Semester.toString().trim()){ alert("Semester is required."); return; }
+    if (!single.Marks || Number(single.Marks) <= 0) { alert("Valid Marks required."); return; }
+    if (!VALID_LEVELS.includes(single["Level of que"])) { alert("Select a valid level."); return; }
+    if (!me.uid) { alert("Not logged in."); return; }
+
+    if (!isPrivileged && (me.assignedSubjects || []).length > 0 &&
+        !me.assignedSubjects.includes(single.Subject.trim())) {
+      alert(`You are not assigned to subject "${single.Subject}".`);
+      return;
+    }
+
+    setSingleSaving(true);
+    try {
+      await addDoc(collection(db, "questionRequests"), {
+        question:        single.Question.trim(),
+        subject:         single.Subject.trim(),
+        department:      single.Department.trim(),
+        semester:        normaliseSemester(single.Semester),
+        marks:           Number(single.Marks),
+        "Level of que":  single["Level of que"],
+        co:              single.CO.trim(),
+        imageUrl:        single.imageUrl || "",
+        status:          "pending",
+        submittedBy:     me.uid,
+        submittedByName: me.name || "",
+        submittedAt:     Timestamp.now(),
+        reviewedBy:      "",
+        reviewNote:      "",
+        reviewedAt:      null,
+      });
+      setSingleDone(true);
+      setSingle(EMPTY_SINGLE);
+    } catch (e) {
+      console.error(e);
+      alert("Submission failed. Check console for details.");
+    } finally {
+      setSingleSaving(false);
+    }
+  };
+
   const card = {
     background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.1)",
     borderRadius:"16px", backdropFilter:"blur(16px)", boxShadow:"0 8px 32px rgba(0,0,0,0.3)", padding:"28px",
@@ -306,6 +380,143 @@ export default function UploadQuestions() {
               </span>
             </div>
           )}
+        </div>
+
+        {/* ── Single Question Form (with image + math) ────────────────────── */}
+        <div style={{ ...card, marginBottom: "20px", border: "1px solid rgba(99,102,241,0.25)" }}>
+          <div
+            style={{ display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
+            onClick={() => { setShowSingleForm(p => !p); setSingleDone(false); }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: "15px", fontWeight: "700", color: "#a5b4fc" }}>
+                📝 Add Single Question (with Image / Math)
+              </h2>
+              <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#64748b" }}>
+                Type a question, attach a diagram and/or use LaTeX math — submit for review
+              </p>
+            </div>
+            <span style={{ color: "#64748b", fontSize: "18px" }}>{showSingleForm ? "▲" : "▼"}</span>
+          </div>
+
+          {showSingleForm && (
+            <div style={{ marginTop: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
+              {singleDone && (
+                <div style={{ padding: "10px 16px", background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: "10px", color: "#86efac", fontSize: "13px", fontWeight: "600" }}>
+                  ✅ Question submitted for review!{" "}
+                  <button onClick={() => setSingleDone(false)} style={{ background: "none", border: "none", color: "#86efac", cursor: "pointer", textDecoration: "underline", fontSize: "13px" }}>Add another</button>
+                </div>
+              )}
+
+              {/* Question Text */}
+              <div>
+                <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>Question *</label>
+                <textarea
+                  value={single.Question}
+                  onChange={e => setSingle(p => ({ ...p, Question: e.target.value }))}
+                  rows={3}
+                  placeholder="Type the question here. Use $x^2$ for inline math or $$\int f dx$$ for block math."
+                  style={{ width: "100%", boxSizing: "border-box", padding: "9px 14px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", color: "#e2e8f0", fontSize: "13px", outline: "none", resize: "vertical", fontFamily: "inherit" }}
+                />
+                <p style={{ margin: "3px 0 0", fontSize: "11px", color: "#475569" }}>
+                  💡 <code style={{ color: "#a5b4fc" }}>$x^2$</code> = inline math · <code style={{ color: "#a5b4fc" }}>$$\int$$</code> = display math
+                </p>
+              </div>
+
+              {/* Preview if has math */}
+              {/\$/.test(single.Question) && (
+                <div style={{ padding: "10px 14px", background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.18)", borderRadius: "8px" }}>
+                  <p style={{ margin: "0 0 6px", fontSize: "10px", fontWeight: "700", color: "#64748b", textTransform: "uppercase" }}>Preview</p>
+                  <QuestionMedia text={single.Question} style={{ color: "#e2e8f0", fontSize: "14px" }} />
+                </div>
+              )}
+
+              {/* Image Upload */}
+              <div>
+                <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                  📷 Diagram / Figure <span style={{ textTransform: "none", fontWeight: "400" }}>(optional · JPEG/PNG/GIF/WebP, max 2 MB)</span>
+                </label>
+                {single.imageUrl ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <img src={single.imageUrl} alt="Question diagram" style={{ maxWidth: "100%", maxHeight: "200px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.12)", objectFit: "contain", background: "rgba(255,255,255,0.03)" }} />
+                    <button type="button" onClick={() => setSingle(p => ({ ...p, imageUrl: "" }))}
+                      style={{ padding: "5px 12px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px", color: "#fca5a5", fontSize: "11px", fontWeight: "700", cursor: "pointer", alignSelf: "flex-start" }}>
+                      🗑 Remove Image
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="singleImgInput"
+                      style={{ display: "flex", alignItems: "center", gap: "8px", padding: "12px 14px", background: "rgba(255,255,255,0.05)", border: `1px dashed ${imgUploading ? "rgba(99,102,241,0.8)" : "rgba(255,255,255,0.18)"}`, borderRadius: "10px", cursor: imgUploading ? "not-allowed" : "pointer", fontSize: "13px", color: "#94a3b8" }}>
+                      {imgUploading ? (
+                        <>
+                          <span>⏳</span>
+                          <div style={{ flex: 1 }}>
+                            <div>Uploading… {imgProgress}%</div>
+                            <div style={{ marginTop: "4px", height: "3px", background: "rgba(255,255,255,0.1)", borderRadius: "2px" }}>
+                              <div style={{ height: "100%", width: `${imgProgress}%`, background: "#6366f1", borderRadius: "2px", transition: "width 0.3s" }} />
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <><span>📁</span><span>Click to pick an image file</span></>
+                      )}
+                    </label>
+                    <input id="singleImgInput" type="file" accept="image/*" style={{ display: "none" }} disabled={imgUploading}
+                      onChange={async (e) => {
+                        const file = e.target.files[0]; if (!file) return;
+                        try {
+                          const url = await uploadImage(file);
+                          setSingle(p => ({ ...p, imageUrl: url }));
+                        } catch (err) { alert("Image upload failed: " + err.message); }
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Metadata row */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+                {[{ key: "Subject", label: "Subject *", ph: "e.g. DBMS" }, { key: "Department", label: "Department *", ph: "e.g. Computer" }, { key: "Semester", label: "Semester *", ph: "1–8" }].map(({ key, label, ph }) => (
+                  <div key={key}>
+                    <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "4px" }}>{label}</label>
+                    <input value={single[key]} onChange={e => setSingle(p => ({ ...p, [key]: e.target.value }))} placeholder={ph}
+                      style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "8px", color: "#e2e8f0", fontSize: "13px", outline: "none" }} />
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+                <div>
+                  <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "4px" }}>Marks *</label>
+                  <input type="number" value={single.Marks} onChange={e => setSingle(p => ({ ...p, Marks: e.target.value }))} placeholder="e.g. 5"
+                    style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "8px", color: "#e2e8f0", fontSize: "13px", outline: "none" }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "4px" }}>Level *</label>
+                  <select value={single["Level of que"]} onChange={e => setSingle(p => ({ ...p, "Level of que": e.target.value }))}
+                    style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "8px", color: "#e2e8f0", fontSize: "13px", outline: "none", cursor: "pointer" }}>
+                    <option>Easy</option><option>Medium</option><option>Difficult</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "4px" }}>CO</label>
+                  <input value={single.CO} onChange={e => setSingle(p => ({ ...p, CO: e.target.value }))} placeholder="e.g. CO1"
+                    style={{ width: "100%", boxSizing: "border-box", padding: "8px 12px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "8px", color: "#e2e8f0", fontSize: "13px", outline: "none" }} />
+                </div>
+              </div>
+
+              <button onClick={submitSingle} disabled={singleSaving || imgUploading}
+                style={{ padding: "11px 28px", alignSelf: "flex-start", background: (singleSaving || imgUploading) ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "14px", fontWeight: "700", cursor: (singleSaving || imgUploading) ? "not-allowed" : "pointer", boxShadow: "0 4px 16px rgba(99,102,241,0.4)" }}>
+                {singleSaving ? "Submitting…" : imgUploading ? "Uploading image…" : "Submit for Review"}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* ── Divider ── */}
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
+          <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.08)" }} />
+          <span style={{ fontSize: "12px", color: "#475569", fontWeight: "600" }}>OR BULK UPLOAD VIA EXCEL / CSV</span>
+          <div style={{ flex: 1, height: "1px", background: "rgba(255,255,255,0.08)" }} />
         </div>
 
         {done ? (
@@ -395,9 +606,9 @@ export default function UploadQuestions() {
               <div style={card}>
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"14px" }}>
                   <div>
-                    <h2 style={{ fontSize:"15px", fontWeight:"700", color:"#f1f5f9", margin:0 }}>Preview</h2>
+                    <h2 style={{ fontSize:"15px", fontWeight:"700", color:"#f1f5f9", margin:0 }}>Preview & Attach Images</h2>
                     <p style={{ color:"#64748b", fontSize:"12px", margin:"3px 0 0" }}>
-                      First 5 of <span style={{ color:"#a5b4fc", fontWeight:"600" }}>{rows.length}</span> questions
+                      Showing all <span style={{ color:"#a5b4fc", fontWeight:"600" }}>{rows.length}</span> questions
                       {rowsWithIssues.length > 0 && (
                         <span style={{ color:"#fca5a5", marginLeft:"8px" }}>
                           · ⚠ {rowsWithIssues.length} row{rowsWithIssues.length !== 1 ? "s" : ""} have issues
@@ -410,30 +621,53 @@ export default function UploadQuestions() {
                     ✕ Clear
                   </button>
                 </div>
-                <div style={{ overflowX:"auto" }}>
+                <div style={{ overflowX:"auto", maxHeight:"500px", border:"1px solid rgba(255,255,255,0.06)", borderRadius:"8px" }}>
                   <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"12px" }}>
-                    <thead>
-                      <tr style={{ background:"rgba(99,102,241,0.15)" }}>
-                        <th style={{ padding:"8px 12px", textAlign:"left", color:"#94a3b8", fontSize:"10px", fontWeight:"700", textTransform:"uppercase", border:"1px solid rgba(99,102,241,0.2)", whiteSpace:"nowrap" }}>Status</th>
-                        {Object.keys(rows[0]).map(k => (
-                          <th key={k} style={{ padding:"8px 12px", textAlign:"left", color:missing.includes(k)?"#fca5a5":"#c7d2fe", fontSize:"10px", fontWeight:"700", textTransform:"uppercase", letterSpacing:"0.06em", border:"1px solid rgba(99,102,241,0.2)", whiteSpace:"nowrap" }}>{k}</th>
+                    <thead style={{ position:"sticky", top:0, zIndex:10, background:"#1e293b", boxShadow:"0 2px 10px rgba(0,0,0,0.2)" }}>
+                      <tr>
+                        <th style={{ padding:"10px 14px", textAlign:"left", color:"#94a3b8", fontSize:"10px", fontWeight:"700", textTransform:"uppercase", borderBottom:"1px solid rgba(99,102,241,0.2)", whiteSpace:"nowrap" }}>Status</th>
+                        <th style={{ padding:"10px 14px", textAlign:"left", color:"#c7d2fe", fontSize:"10px", fontWeight:"700", textTransform:"uppercase", borderBottom:"1px solid rgba(99,102,241,0.2)", whiteSpace:"nowrap" }}>Image (Optional)</th>
+                        {Object.keys(rows[0]).filter(k => k !== "imageUrl").map(k => (
+                          <th key={k} style={{ padding:"10px 14px", textAlign:"left", color:missing.includes(k)?"#fca5a5":"#c7d2fe", fontSize:"10px", fontWeight:"700", textTransform:"uppercase", letterSpacing:"0.06em", borderBottom:"1px solid rgba(99,102,241,0.2)", whiteSpace:"nowrap" }}>{k}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.slice(0, 5).map((row, i) => {
+                      {rows.map((row, i) => {
                         const issues   = validateRow(row);
                         const hasIssue = issues.length > 0;
+                        const isUploadingThis = activeRowUpload === i;
                         return (
                           <tr key={i} style={{ background:hasIssue?"rgba(239,68,68,0.06)":i%2===0?"transparent":"rgba(255,255,255,0.02)", borderBottom:"1px solid rgba(255,255,255,0.05)" }}>
-                            <td style={{ padding:"8px 12px", border:"1px solid rgba(255,255,255,0.06)", whiteSpace:"nowrap" }}>
+                            <td style={{ padding:"10px 14px", whiteSpace:"nowrap", verticalAlign:"top" }}>
                               {hasIssue
                                 ? <span title={issues.join("\n")} style={{ color:"#fca5a5", fontWeight:"700", fontSize:"11px", cursor:"help" }}>✕ {issues[0]}</span>
                                 : <span style={{ color:"#6ee7b7", fontWeight:"700", fontSize:"11px" }}>✓ OK</span>
                               }
                             </td>
-                            {Object.values(row).map((val, j) => (
-                              <td key={j} style={{ padding:"8px 12px", color:hasIssue?"#fca5a5":"#e2e8f0", border:"1px solid rgba(255,255,255,0.06)", maxWidth:"180px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{String(val)}</td>
+                            {/* Image Upload Cell */}
+                            <td style={{ padding:"10px 14px", minWidth:"140px", verticalAlign:"top" }}>
+                              {row.imageUrl ? (
+                                <div style={{ display:"flex", flexDirection:"column", gap:"6px", alignItems:"flex-start" }}>
+                                  <img src={row.imageUrl} alt="attached" style={{ maxHeight:"60px", maxWidth:"120px", objectFit:"contain", borderRadius:"4px", border:"1px solid rgba(255,255,255,0.2)", background:"rgba(0,0,0,0.2)" }} />
+                                  <button onClick={() => {
+                                      const newRows = [...rows];
+                                      delete newRows[i].imageUrl;
+                                      setRows(newRows);
+                                    }} style={{ background:"transparent", border:"none", color:"#fca5a5", fontSize:"10px", cursor:"pointer", padding:0, textDecoration:"underline" }}>Remove</button>
+                                </div>
+                              ) : (
+                                <label style={{ display:"inline-flex", alignItems:"center", gap:"6px", padding:"5px 10px", background:"rgba(255,255,255,0.05)", border:`1px dashed ${isUploadingThis ? "#6366f1" : "rgba(255,255,255,0.2)"}`, borderRadius:"6px", cursor:(imgUploading)?"not-allowed":"pointer", fontSize:"11px", color:"#94a3b8" }}>
+                                  {isUploadingThis ? `⏳ ${imgProgress}%` : "📷 Attach Image"}
+                                  <input type="file" accept="image/*" style={{ display:"none" }} disabled={imgUploading}
+                                    onChange={(e) => handleRowImageUpload(i, e.target.files[0])} />
+                                </label>
+                              )}
+                            </td>
+                            {Object.keys(row).filter(k => k !== "imageUrl").map((k, j) => (
+                              <td key={j} style={{ padding:"10px 14px", color:hasIssue?"#fca5a5":"#e2e8f0", maxWidth:"200px", fontSize:"12px", whiteSpace:"normal", wordBreak:"break-word", verticalAlign:"top" }}>
+                                {String(row[k] || "")}
+                              </td>
                             ))}
                           </tr>
                         );

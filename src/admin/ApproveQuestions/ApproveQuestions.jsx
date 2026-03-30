@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { collection, getDocs, doc, updateDoc, addDoc, query, orderBy } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import QuestionMedia from "../../components/QuestionMedia/QuestionMedia";
 
 const card = {
   background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.1)",
@@ -106,6 +107,7 @@ export default function ApproveQuestions() {
         Marks:          finalMarks,
         "Level of que": finalLevel,
         CO:             req.co           || "",
+        imageUrl:       req.imageUrl     || "",
       });
       await updateDoc(doc(db, "questionRequests", req.id), {
         status:"approved", 
@@ -150,6 +152,7 @@ export default function ApproveQuestions() {
           Marks:          finalMarks,
           "Level of que": finalLevel,
           CO:             req.co           || "",
+          imageUrl:       req.imageUrl     || "",
         });
         await updateDoc(doc(db, "questionRequests", req.id), {
           status:"approved", 
@@ -347,21 +350,30 @@ export default function ApproveQuestions() {
                             style={{ width:"16px", height:"16px", cursor:"pointer", accentColor:"#6366f1" }} />
                         </td>
                       )}
-                      <td style={{ padding:"11px 14px", maxWidth:"350px" }}>
+                      <td style={{ padding: "11px 14px", maxWidth: "350px" }}>
                         {activeTab === "pending" ? (
-                          <textarea
-                            value={edited[r.id]?.Question ?? r.question}
-                            onChange={(e) => handleEdit(r.id, "Question", e.target.value)}
-                            rows={2}
-                            style={{
-                              width: "100%", background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.1)",
-                              borderRadius: "6px", color: "#e2e8f0", fontSize: "12px", padding: "6px 8px", outline: "none", resize: "vertical"
-                            }}
-                          />
-                        ) : (
-                          <div style={{ color: "#e2e8f0", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                            {r.question}
+                          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                            <textarea
+                              value={edited[r.id]?.Question ?? r.question}
+                              onChange={(e) => handleEdit(r.id, "Question", e.target.value)}
+                              rows={2}
+                              style={{
+                                width: "100%", background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.1)",
+                                borderRadius: "6px", color: "#e2e8f0", fontSize: "12px", padding: "6px 8px", outline: "none", resize: "vertical"
+                              }}
+                            />
+                            {r.imageUrl && (
+                              <img src={r.imageUrl} alt="q-diagram"
+                                style={{ maxWidth: "100%", maxHeight: "80px", borderRadius: "4px", objectFit: "contain", border: "1px solid rgba(255,255,255,0.1)" }} />
+                            )}
                           </div>
+                        ) : (
+                          <QuestionMedia
+                            text={r.question}
+                            imageUrl={r.imageUrl}
+                            compact={true}
+                            style={{ color: "#e2e8f0", fontSize: "13px" }}
+                          />
                         )}
                       </td>
                       <td style={{ padding: "11px 14px", color: "#a5b4fc", fontWeight: "600", whiteSpace: "nowrap" }}>{r.subject || "—"}</td>

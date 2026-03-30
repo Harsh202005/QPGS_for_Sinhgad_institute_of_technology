@@ -3,6 +3,8 @@ import { collection, getDocs, doc, updateDoc, deleteDoc, writeBatch } from "fire
 import { useNavigate } from "react-router-dom";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import QuestionMedia from "../../components/QuestionMedia/QuestionMedia";
+import { useImageUpload } from "../../hooks/useImageUpload";
 
 const card = {
   background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
@@ -37,10 +39,10 @@ export default function ManageQuestions() {
   const [subFilter,  setSubFilter]  = useState("");
   const [search,     setSearch]     = useState("");
 
-  // edit modal
   const [editing,  setEditing]  = useState(null);
   const [editData, setEditData] = useState({});
   const [saving,   setSaving]   = useState(false);
+  const { uploadImage, uploading: imgUploading, progress: imgProgress } = useImageUpload();
 
   // delete confirm
   const [delTarget, setDelTarget] = useState(null);
@@ -70,6 +72,7 @@ export default function ManageQuestions() {
       Marks:          q.Marks           ?? "",
       "Level of que": q["Level of que"] || "",
       CO:             q.CO              || "",
+      imageUrl:       q.imageUrl        || "",
     });
   };
 
@@ -85,6 +88,7 @@ export default function ManageQuestions() {
         Marks:          Number(editData.Marks) || editData.Marks,
         "Level of que": editData["Level of que"],
         CO:             editData.CO,
+        imageUrl:       editData.imageUrl || "",
       });
       setQuestions(prev => prev.map(q => q.id === editing.id ? { ...q, ...editData } : q));
       setEditing(null);
@@ -298,9 +302,12 @@ export default function ManageQuestions() {
                       onMouseLeave={e => e.currentTarget.style.background = idx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)"}>
                       <td style={{ padding: "11px 14px", color: "#475569", fontSize: "11px" }}>{idx + 1}</td>
                       <td style={{ padding: "11px 14px", maxWidth: "300px" }}>
-                        <div style={{ color: "#e2e8f0", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                          {q.Question}
-                        </div>
+                        <QuestionMedia
+                          text={q.Question}
+                          imageUrl={q.imageUrl}
+                          compact={true}
+                          style={{ color: "#e2e8f0", fontSize: "13px" }}
+                        />
                       </td>
                       <td style={{ padding: "11px 14px", color: "#a5b4fc", fontWeight: "600", whiteSpace: "nowrap" }}>{q.Subject || "—"}</td>
                       <td style={{ padding: "11px 14px", color: "#94a3b8", fontSize: "12px" }}>{q.Department || "—"}</td>
@@ -354,6 +361,57 @@ export default function ManageQuestions() {
                 <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>Question</label>
                 <textarea value={editData.Question} onChange={e => setEditData(p => ({ ...p, Question: e.target.value }))} rows={3}
                   style={{ ...inp, width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit", lineHeight: 1.5 }} />
+                <p style={{ margin: "3px 0 0", fontSize: "11px", color: "#475569" }}>
+                  💡 Use <code style={{ color: "#a5b4fc" }}>$x^2$</code> for inline math, <code style={{ color: "#a5b4fc" }}>$$\\int f dx$$</code> for block math.
+                </p>
+              </div>
+
+              {/* Image upload */}
+              <div>
+                <label style={{ fontSize: "11px", fontWeight: "700", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.07em", display: "block", marginBottom: "6px" }}>
+                  📷 Question Image <span style={{ color: "#475569", textTransform: "none", fontWeight: "400" }}>(optional — JPEG/PNG/GIF/WebP, max 2 MB)</span>
+                </label>
+
+                {editData.imageUrl ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <img src={editData.imageUrl} alt="Question diagram" style={{ maxWidth: "100%", maxHeight: "180px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.12)", objectFit: "contain", background: "rgba(255,255,255,0.03)" }} />
+                    <button
+                      type="button"
+                      onClick={() => setEditData(p => ({ ...p, imageUrl: "" }))}
+                      style={{ padding: "5px 12px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px", color: "#fca5a5", fontSize: "11px", fontWeight: "700", cursor: "pointer", alignSelf: "flex-start" }}>
+                      🗑 Remove Image
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <label
+                      htmlFor="editImgInput"
+                      style={{ display: "flex", alignItems: "center", gap: "8px", padding: "10px 14px", background: "rgba(255,255,255,0.05)", border: `1px dashed ${imgUploading ? "rgba(99,102,241,0.8)" : "rgba(255,255,255,0.18)"}`, borderRadius: "10px", cursor: imgUploading ? "not-allowed" : "pointer", fontSize: "13px", color: "#94a3b8" }}>
+                      {imgUploading ? (
+                        <><span>⏳</span><span>Uploading… {imgProgress}%</span></>
+                      ) : (
+                        <><span>📁</span><span>Click to pick an image file</span></>
+                      )}
+                    </label>
+                    <input
+                      id="editImgInput"
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      disabled={imgUploading}
+                      onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        try {
+                          const url = await uploadImage(file);
+                          setEditData(p => ({ ...p, imageUrl: url }));
+                        } catch (err) {
+                          alert("Image upload failed: " + err.message);
+                        }
+                      }}
+                    />
+                  </div>
+                )}
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
