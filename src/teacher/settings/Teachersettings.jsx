@@ -3,6 +3,7 @@ import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
 import { auth, db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import { getOfflineCacheStats } from "../../utils/offlineCacheManager";
 
 const card = {
   background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
@@ -63,6 +64,7 @@ export default function TeacherSettings() {
   const [savingNotifs,   setSavingNotifs]   = useState(false);
 
   const [toast, setToast] = useState(null);
+  const [cacheStats, setCacheStats] = useState({ cached: 0, total: 0 });
 
   // FIX: fetch departments from Firestore questions — same source as GeneratePaper
   useEffect(() => {
@@ -79,6 +81,19 @@ export default function TeacherSettings() {
     };
     fetchDepts();
   }, []); // runs once on mount
+
+  // Load cache stats
+  useEffect(() => {
+    const loadCacheStats = async () => {
+      try {
+        const stats = await getOfflineCacheStats();
+        setCacheStats(stats);
+      } catch (e) {
+        console.error("Failed to load cache stats", e);
+      }
+    };
+    loadCacheStats();
+  }, []);
 
   // Sync profile fields once me finishes loading
   useEffect(() => {
@@ -285,6 +300,26 @@ export default function TeacherSettings() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Offline Cache Status */}
+        <div style={{ ...card, padding: "26px" }}>
+          <SectionHeader title="💾 Offline Storage" subtitle="Data cached for offline use." />
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <p style={{ margin: 0, fontSize: "13px", color: "#e2e8f0" }}>Questions cached: {cacheStats.cached}/{cacheStats.total}</p>
+              <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#6366f1" }}>{cacheStats.total > 0 ? Math.round((cacheStats.cached / cacheStats.total) * 100) : 0}%</p>
+            </div>
+            <div style={{ width: "100%", height: "8px", background: "rgba(255,255,255,0.08)", borderRadius: "4px", overflow: "hidden" }}>
+              <div style={{
+                height: "100%",
+                width: `${cacheStats.total > 0 ? (cacheStats.cached / cacheStats.total) * 100 : 0}%`,
+                background: "linear-gradient(90deg, #6366f1, #8b5cf6)",
+                transition: "width 0.3s ease"
+              }} />
+            </div>
+            <p style={{ margin: "8px 0 0", fontSize: "11px", color: "#64748b" }}>Available offline when you don't have internet connection.</p>
           </div>
         </div>
 

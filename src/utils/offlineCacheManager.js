@@ -233,3 +233,25 @@ export function clearOfflineCache() {
   });
   console.log('🗑️ Offline cache cleared');
 }
+
+/**
+ * Get cache statistics for display in settings
+ */
+export async function getOfflineCacheStats() {
+  try {
+    const cachedQuestions = getCachedQuestions();
+    const allQuestionsRef = collection(db, 'questions');
+    const allQuestions = await getDocs(allQuestionsRef);
+
+    return {
+      cached: cachedQuestions.length,
+      total: allQuestions.size,
+    };
+  } catch (error) {
+    console.error('Failed to get cache stats:', error);
+    return {
+      cached: 0,
+      total: 0,
+    };
+  }
+}

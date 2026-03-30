@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
+import { getOfflineCacheStats } from "../../utils/offlineCacheManager";
 
 // ── Design tokens ────────────────────────────────────────────────────────
 const glass = {
@@ -82,6 +83,7 @@ export default function Settings() {
   const [loading,      setLoading]      = useState(true);
   const [saving,       setSaving]       = useState(false);
   const [toast,        setToast]        = useState(null);
+  const [cacheStats,   setCacheStats]   = useState({ cached: 0, total: 0 });
 
   // Institution fields
   const [institutionName,    setInstitutionName]    = useState("");
@@ -131,6 +133,19 @@ export default function Settings() {
       }
     };
     load();
+  }, []);
+
+  // Load cache stats
+  useEffect(() => {
+    const loadCacheStats = async () => {
+      try {
+        const stats = await getOfflineCacheStats();
+        setCacheStats(stats);
+      } catch (e) {
+        console.error("Failed to load cache stats", e);
+      }
+    };
+    loadCacheStats();
   }, []);
 
   const showToast = (message, type = "success") => setToast({ message, type });
@@ -466,6 +481,27 @@ export default function Settings() {
                   <p style={{ margin:0, fontSize:"13px", color:"#e2e8f0", fontWeight:"500" }}>{value}</p>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Offline Cache Status */}
+          <div style={glass}>
+            <p style={sectionTitle}>💾 Offline Storage</p>
+            <p style={{ fontSize:"12px", color:"#64748b", margin:"-8px 0 16px" }}>Data cached for offline use.</p>
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <p style={{ margin: 0, fontSize: "13px", color: "#e2e8f0" }}>Questions cached: {cacheStats.cached}/{cacheStats.total}</p>
+                <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#6366f1" }}>{cacheStats.total > 0 ? Math.round((cacheStats.cached / cacheStats.total) * 100) : 0}%</p>
+              </div>
+              <div style={{ width: "100%", height: "8px", background: "rgba(255,255,255,0.08)", borderRadius: "4px", overflow: "hidden" }}>
+                <div style={{
+                  height: "100%",
+                  width: `${cacheStats.total > 0 ? (cacheStats.cached / cacheStats.total) * 100 : 0}%`,
+                  background: "linear-gradient(90deg, #6366f1, #8b5cf6)",
+                  transition: "width 0.3s ease"
+                }} />
+              </div>
+              <p style={{ margin: "8px 0 0", fontSize: "11px", color: "#64748b" }}>Available offline when you don't have internet connection.</p>
             </div>
           </div>
 
