@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { getFirestore, enableIndexedDbPersistence } from "firebase/firestore";
 
 // 🔒 SECURITY: CSRF Protection via Firebase App Check
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "firebase/app-check";
@@ -69,3 +69,18 @@ try {
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// 📱 PWA OFFLINE SUPPORT: Enable Firestore offline persistence (IndexedDB)
+// This allows all Firestore queries to work with cached data when offline
+try {
+  enableIndexedDbPersistence(db);
+  console.log('✅ Firebase offline persistence enabled (IndexedDB)');
+} catch (err) {
+  if (err.code === 'failed-precondition') {
+    console.warn('⚠️ Multiple tabs open or indexed DB disabled. Offline persistence not available.');
+  } else if (err.code === 'unimplemented') {
+    console.warn('⚠️ Browser does not support offline persistence.');
+  } else {
+    console.error('❌ Failed to enable offline persistence:', err.message);
+  }
+}

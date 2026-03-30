@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import ErrorBoundary from "./ErrorBoundary";
+import { OfflineIndicator } from "./components/OfflineIndicator";
+import { initSyncManager } from "./utils/syncManager";
 
 // Public (keep eagerly loaded — small & needed on first paint)
 import Landing  from "./pages/Landing/Landing";
@@ -162,8 +164,19 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <AppRoutes />
+          <OfflineIndicator />
+          <SyncInitializer />
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );
+}
+
+// Initialize PWA sync on app load
+function SyncInitializer() {
+  useEffect(() => {
+    initSyncManager();
+  }, []);
+
+  return null;
 }

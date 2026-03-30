@@ -15,3 +15,31 @@ root.render(
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
 reportWebVitals();
+
+// ✅ PWA SERVICE WORKER: Register for offline support
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js')
+      .then((registration) => {
+        console.log('✅ Service Worker registered successfully:', registration);
+
+        // Listen for updates
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              // New SW ready, notify user
+              console.log('🔄 App update available! Reload to see changes.');
+              // Optional: Show UI notification to user
+              window.dispatchEvent(new CustomEvent('swupdate', { detail: registration }));
+            }
+          });
+        });
+      })
+      .catch((error) => {
+        console.error('❌ Service Worker registration failed:', error);
+      });
+  });
+} else {
+  console.warn('⚠️ Service Workers not supported in this browser');
+}
