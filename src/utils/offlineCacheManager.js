@@ -64,8 +64,7 @@ export async function cacheAccessibleQuestions(user) {
   try {
     console.log('📚 Caching accessible questions for:', user.email);
 
-    // Get all questions (Firestore rules will filter based on user)
-    // But we'll double-check locally based on user's assignedSubjects
+    // Get all questions
     const questionsRef = collection(db, 'questions');
     const snapshots = await getDocs(questionsRef);
 
@@ -75,11 +74,15 @@ export async function cacheAccessibleQuestions(user) {
       const q = doc.data();
 
       // Include if:
-      // 1. Subject is in user's assigned subjects, OR
-      // 2. Department matches user's department
+      // 1. Subject is in user's assigned subjects (case-insensitive), OR
+      // 2. Department matches user's department (case-insensitive)
       const isAssignedSubject =
-        user.assignedSubjects && user.assignedSubjects.includes(q.subject);
-      const isDepartmentMatch = user.department && q.department === user.department;
+        user.assignedSubjects &&
+        user.assignedSubjects.some(s => s.toLowerCase() === (q.Subject || q.subject || '').toLowerCase());
+
+      const isDepartmentMatch =
+        user.department &&
+        (q.Department || q.department || '').toLowerCase() === user.department.toLowerCase();
 
       if (isAssignedSubject || isDepartmentMatch) {
         filteredQuestions.push({ id: doc.id, ...q });
@@ -87,7 +90,7 @@ export async function cacheAccessibleQuestions(user) {
     });
 
     setCacheWithTimestamp(CACHE_KEYS.QUESTIONS, filteredQuestions);
-    console.log(`✅ Cached ${filteredQuestions.length} accessible questions`);
+    console.log(`✅ Cached ${filteredQuestions.length} accessible questions (out of ${snapshots.size} total)`);
   } catch (error) {
     console.error('❌ Failed to cache questions:', error);
   }
@@ -236,16 +239,44 @@ export function clearOfflineCache() {
 
 /**
  * Get cache statistics for display in settings
+ * Only counts questions the user has access to
  */
-export async function getOfflineCacheStats() {
+export async function getOfflineCacheStats(user) {
   try {
     const cachedQuestions = getCachedQuestions();
+
+    // If no user, just return cached count
+    if (!user || !user.uid) {
+      return {
+        cached: cachedQuestions.length,
+        total: cachedQuestions.length,
+      };
+    }
+
+    // Count total accessible questions (user's subject + department)
     const allQuestionsRef = collection(db, 'questions');
     const allQuestions = await getDocs(allQuestionsRef);
 
+    let accessibleCount = 0;
+    allQuestions.forEach((doc) => {
+      const q = doc.data();
+
+      const isAssignedSubject =
+        user.assignedSubjects &&
+        user.assignedSubjects.some(s => s.toLowerCase() === (q.Subject || q.subject || '').toLowerCase());
+
+      const isDepartmentMatch =
+        user.department &&
+        (q.Department || q.department || '').toLowerCase() === user.department.toLowerCase();
+
+      if (isAssignedSubject || isDepartmentMatch) {
+        accessibleCount++;
+      }
+    });
+
     return {
       cached: cachedQuestions.length,
-      total: allQuestions.size,
+      total: accessibleCount,
     };
   } catch (error) {
     console.error('Failed to get cache stats:', error);

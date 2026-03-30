@@ -3,7 +3,7 @@ import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
 import { auth, db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
-import { getOfflineCacheStats } from "../../utils/offlineCacheManager";
+import { getOfflineCacheStats, cacheUserData } from "../../utils/offlineCacheManager";
 
 const card = {
   background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
@@ -65,6 +65,7 @@ export default function TeacherSettings() {
 
   const [toast, setToast] = useState(null);
   const [cacheStats, setCacheStats] = useState({ cached: 0, total: 0 });
+  const [cachingInProgress, setCachingInProgress] = useState(false);
 
   // FIX: fetch departments from Firestore questions — same source as GeneratePaper
   useEffect(() => {
@@ -86,14 +87,14 @@ export default function TeacherSettings() {
   useEffect(() => {
     const loadCacheStats = async () => {
       try {
-        const stats = await getOfflineCacheStats();
+        const stats = await getOfflineCacheStats(me);
         setCacheStats(stats);
       } catch (e) {
         console.error("Failed to load cache stats", e);
       }
     };
     loadCacheStats();
-  }, []);
+  }, [me]);
 
   // Sync profile fields once me finishes loading
   useEffect(() => {
@@ -110,6 +111,31 @@ export default function TeacherSettings() {
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
+  };
+
+  // Refresh offline cache
+  const refreshOfflineCache = async () => {
+    setCachingInProgress(true);
+    try {
+      // Request persistent storage permission on mobile
+      if (navigator.storage && navigator.storage.persist) {
+        const persistent = await navigator.storage.persist();
+        if (persistent) showToast("Storage permission granted.", "success");
+      }
+
+      // Trigger data caching
+      await cacheUserData(me);
+
+      // Update stats
+      const stats = await getOfflineCacheStats(me);
+      setCacheStats(stats);
+      showToast(`Cache refreshed! ${stats.cached}/${stats.total} questions cached.`, "success");
+    } catch (e) {
+      console.error("Cache refresh failed:", e);
+      showToast("Failed to refresh cache.", "error");
+    } finally {
+      setCachingInProgress(false);
+    }
   };
 
   const saveProfile = async () => {
@@ -320,6 +346,10 @@ export default function TeacherSettings() {
               }} />
             </div>
             <p style={{ margin: "8px 0 0", fontSize: "11px", color: "#64748b" }}>Available offline when you don't have internet connection.</p>
+            <button onClick={refreshOfflineCache} disabled={cachingInProgress}
+              style={{ marginTop: "16px", padding: "10px 24px", background: cachingInProgress ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "13px", fontWeight: "700", cursor: cachingInProgress ? "not-allowed" : "pointer" }}>
+              {cachingInProgress ? "Refreshing…" : "🔄 Refresh Cache"}
+            </button>
           </div>
         </div>
 

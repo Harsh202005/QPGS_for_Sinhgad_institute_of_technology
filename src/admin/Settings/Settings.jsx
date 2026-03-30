@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { useAuth } from "../../context/AuthContext";
-import { getOfflineCacheStats } from "../../utils/offlineCacheManager";
+import { getOfflineCacheStats, cacheUserData } from "../../utils/offlineCacheManager";
 
 // ── Design tokens ────────────────────────────────────────────────────────
 const glass = {
@@ -84,6 +84,7 @@ export default function Settings() {
   const [saving,       setSaving]       = useState(false);
   const [toast,        setToast]        = useState(null);
   const [cacheStats,   setCacheStats]   = useState({ cached: 0, total: 0 });
+  const [cachingInProgress, setCachingInProgress] = useState(false);
 
   // Institution fields
   const [institutionName,    setInstitutionName]    = useState("");
@@ -139,16 +140,41 @@ export default function Settings() {
   useEffect(() => {
     const loadCacheStats = async () => {
       try {
-        const stats = await getOfflineCacheStats();
+        const stats = await getOfflineCacheStats(me);
         setCacheStats(stats);
       } catch (e) {
         console.error("Failed to load cache stats", e);
       }
     };
     loadCacheStats();
-  }, []);
+  }, [me]);
 
   const showToast = (message, type = "success") => setToast({ message, type });
+
+  // Refresh offline cache
+  const refreshOfflineCache = async () => {
+    setCachingInProgress(true);
+    try {
+      // Request persistent storage permission on mobile
+      if (navigator.storage && navigator.storage.persist) {
+        const persistent = await navigator.storage.persist();
+        if (persistent) showToast("Storage permission granted.", "success");
+      }
+
+      // Trigger data caching
+      await cacheUserData(me);
+
+      // Update stats
+      const stats = await getOfflineCacheStats(me);
+      setCacheStats(stats);
+      showToast(`Cache refreshed! ${stats.cached}/${stats.total} questions cached.`, "success");
+    } catch (e) {
+      console.error("Cache refresh failed:", e);
+      showToast("Failed to refresh cache.", "error");
+    } finally {
+      setCachingInProgress(false);
+    }
+  };
 
   // ── Save to Firestore ────────────────────────────────────────────────
   const save = async () => {
@@ -502,6 +528,10 @@ export default function Settings() {
                 }} />
               </div>
               <p style={{ margin: "8px 0 0", fontSize: "11px", color: "#64748b" }}>Available offline when you don't have internet connection.</p>
+              <button onClick={refreshOfflineCache} disabled={cachingInProgress}
+                style={{ marginTop: "16px", padding: "10px 24px", background: cachingInProgress ? "rgba(99,102,241,0.4)" : "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: "10px", color: "#fff", fontSize: "13px", fontWeight: "700", cursor: cachingInProgress ? "not-allowed" : "pointer" }}>
+                {cachingInProgress ? "Refreshing…" : "🔄 Refresh Cache"}
+              </button>
             </div>
           </div>
 
