@@ -9,6 +9,7 @@ import logo from "../../assets/sinhgad_logo.jpg";
 import QuestionMedia from "../../components/QuestionMedia/QuestionMedia";
 import { useAuth } from "../../context/AuthContext";
 import { getAllSubjects } from "../../utils/subjectService";
+import { useOfflineQueue } from "../../hooks/useOfflineQueue"; // 📱 PWA: Offline queue support
 
 const sortSems    = (arr) => [...arr].sort((a, b) => Number(a) - Number(b));
 const semLabel    = (s)   => s ? `Semester ${s}` : s;
@@ -31,6 +32,9 @@ export default function GeneratePaper() {
   const location     = useLocation();
   const isPrivileged = me.role === "admin" || me.role === "hod";
   const prefilling   = useRef(false);
+
+  // 📱 PWA: Offline queue support
+  const { queueOp } = useOfflineQueue();
 
   // ── Question bank ─────────────────────────────────────────────────────
   const [allQuestions, setAllQuestions] = useState([]);
@@ -260,11 +264,16 @@ export default function GeneratePaper() {
       };
     });
 
-    setGenerated(paper);
-    setSavedPaperId("");
-    setSaving(true);
+    // 📱 PWA: Prepare payload for offline queue (includes all user info needed for sync)
+    const paperPayload = {
+      department, semester, subject, examType, examDate, examTime, paperMarks,
+      groups: groups.map(g => ({ ...g })), // Clone groups for payload
+      createdByUid: me.uid || "",
+      createdByName: me.name || "",
+    };
 
-    try {
+    // Function to save paper to Firestore (used both offline and online)
+    const savePaper = async () => {
       const paperId = generatePaperId();
       await addDoc(collection(db, "papers"), {
         paperId,
@@ -292,7 +301,29 @@ export default function GeneratePaper() {
         })),
         createdAt: Timestamp.now(),
       });
-      setSavedPaperId(paperId);
+      return paperId;
+    };
+
+    // Display paper preview
+    setGenerated(paper);
+    setSavedPaperId("");
+    setSaving(true);
+
+    try {
+      // 📱 PWA: Use offline queue for generation
+      const result = await queueOp('GENERATE_PAPER', paperPayload, async () => {
+        return await savePaper();
+      });
+
+      if (result?.queued) {
+        // Paper was queued (offline mode)
+        alert(`📱 Paper queued for offline generation!\n\nWhen your device comes online, the paper will be generated and saved automatically.\n\nCheck your My Papers page later.`);
+        setGenerated([]); // Clear preview since it's offline
+        setSavedPaperId("");
+      } else {
+        // Paper was generated immediately (online mode)
+        setSavedPaperId(result);
+      }
     } catch (err) {
       console.error("Save failed:", err);
       alert("Paper generated but could not be saved. Check Firestore permissions.");
@@ -971,9 +1002,9 @@ export default function GeneratePaper() {
 
         {/* ── Preview ── */}
         {generated.length > 0 && (
-          <div className="gp-preview" style={{ background: "#fff", color: "#111", padding: "40px", marginTop: "32px", borderRadius: "12px", boxShadow: "0 4px 24px rgba(0,0,0,0.3)", fontFamily: "serif" }}>
-            <div className="gp-preview-header" style={{ display: "flex", alignItems: "center", marginBottom: "16px" }}>
-              <img src={logo} alt="logo" style={{ width: "80px", height: "80px", objectFit: "contain", marginRight: "20px" }} />
+          <div className="gp-preview" style={{ background: "#fff", color: "#111", padding: "40px", marginTop: "32px", borderRadius: "12px", boxShadow: "0 4px 24px rgba(0,0,0,0.3)", fontFamily: "serif", maxWidth: "100%", boxSizing: "border-box", overflowX: "hidden" }}>
+            <div className="gp-preview-header" style={{ display: "flex", alignItems: "center", marginBottom: "16px", gap: "12px" }}>
+              <img src={logo} alt="logo" style={{ width: "80px", height: "80px", objectFit: "contain", marginRight: "20px", flexShrink: 0 }} />
               <div style={{ textAlign: "center", flex: 1 }}>
                 <p style={{ fontSize: "13px", fontWeight: "600", margin: "0 0 3px", fontFamily: "sans-serif" }}>Sinhgad Technical Education Society's</p>
                 <h1 style={{ fontSize: "20px", fontWeight: "800", margin: "0 0 3px", fontFamily: "sans-serif" }}>SINHGAD INSTITUTE OF TECHNOLOGY, LONAVALA</h1>
@@ -1022,7 +1053,7 @@ export default function GeneratePaper() {
                           <img
                             src={sq.imageUrl}
                             alt="Question diagram"
-                            style={{ maxWidth: "320px", maxHeight: "200px", objectFit: "contain", border: "1px solid #ddd", borderRadius: "4px", display: "block" }}
+                            style={{ maxWidth: "100%", maxHeight: "200px", objectFit: "contain", border: "1px solid #ddd", borderRadius: "4px", display: "block" }}
                           />
                           <span style={{ fontSize: "10px", color: "#888", fontStyle: "italic", fontFamily: "sans-serif" }}>Fig.</span>
                         </div>
@@ -1047,7 +1078,7 @@ export default function GeneratePaper() {
                           <img
                             src={sq.imageUrl}
                             alt="Question diagram"
-                            style={{ maxWidth: "320px", maxHeight: "200px", objectFit: "contain", border: "1px solid #ddd", borderRadius: "4px", display: "block" }}
+                            style={{ maxWidth: "100%", maxHeight: "200px", objectFit: "contain", border: "1px solid #ddd", borderRadius: "4px", display: "block" }}
                           />
                           <span style={{ fontSize: "10px", color: "#888", fontStyle: "italic", fontFamily: "sans-serif" }}>Fig.</span>
                         </div>
@@ -1162,10 +1193,11 @@ export default function GeneratePaper() {
           100% { opacity: 0.9;  transform: scale(1.3); }
         }
         @media (max-width: 768px) {
-          .gp-preview { padding: 20px 16px !important; }
-          .gp-preview img[alt="logo"] { width: 50px !important; height: 50px !important; }
-          .gp-preview .gp-preview-header { flex-direction: column; text-align: center; }
-          .gp-preview .gp-preview-meta { flex-direction: column; gap: 4px; }
+          .gp-preview { padding: 16px !important; max-width: 100% !important; boxSizing: border-box !important; }
+          .gp-preview-header { flex-direction: column !important; align-items: center !important; text-align: center !important; gap: 12px !important; }
+          .gp-preview-header img { margin-right: 0 !important; margin-bottom: 0 !important; width: 60px !important; height: 60px !important; }
+          .gp-preview .gp-preview-meta { flex-direction: column !important; gap: 4px !important; }
+          .gp-preview img[alt="diagram"], .gp-preview img[alt="Question diagram"] { width: 100% !important; max-width: 100% !important; }
           .gp-template-card { min-width: 140px !important; max-width: 100% !important; }
         }
       `}</style>

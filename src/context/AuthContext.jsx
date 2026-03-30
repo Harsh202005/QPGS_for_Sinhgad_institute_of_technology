@@ -7,7 +7,20 @@ import { cacheUserData, clearOfflineCache } from "../utils/offlineCacheManager";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState({ loading: true });
+  const [user, setUser] = useState(() => {
+    // 🔐 PERSISTENT LOGIN: Restore cached user from localStorage if available
+    // This provides instant UI restoration while Firebase auth loads in background
+    try {
+      const cachedUser = localStorage.getItem('qpgs_cached_user');
+      if (cachedUser) {
+        const parsed = JSON.parse(cachedUser);
+        return { ...parsed, loading: 'restoring' }; // Mark as restoring to show loading state
+      }
+    } catch (e) {
+      console.error('Failed to restore cached user:', e);
+    }
+    return { loading: true };
+  });
   const [isOnline, setIsOnline] = useState(navigator.onLine); // PWA: offline state
 
   // PWA: Listen for online/offline events
@@ -27,8 +40,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
-        // User logged out - clear offline cache
+        // User logged out - clear offline cache and auth
         clearOfflineCache();
+        localStorage.removeItem('qpgs_cached_user'); // 🔐 Clear cached user on logout
         setUser({ loading: false, uid: null });
         return;
       }
@@ -49,6 +63,9 @@ export function AuthProvider({ children }) {
           isPrivileged:      d.role === "admin"  || d.role === "hod",
         };
         setUser(userData);
+
+        // 🔐 PERSISTENT LOGIN: Cache user profile for instant restoration on next app load
+        localStorage.setItem('qpgs_cached_user', JSON.stringify(userData));
 
         // PWA: Cache user-accessible data for offline use
         cacheUserData(userData).catch(console.error);

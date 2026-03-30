@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { getFirestore, enableIndexedDbPersistence } from "firebase/firestore";
 
 // 🔒 SECURITY: CSRF Protection via Firebase App Check
@@ -69,6 +69,16 @@ try {
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// 🔐 PERSISTENT LOGIN: Enable Firebase Auth persistence
+// This allows users to stay logged in across app restarts without re-entering credentials
+setPersistence(auth, browserLocalPersistence)
+  .then(() => {
+    console.log('✅ Firebase Auth persistence enabled (browser local storage)');
+  })
+  .catch((error) => {
+    console.warn('⚠️ Failed to enable auth persistence:', error.code, error.message);
+  });
 
 // 📱 PWA OFFLINE SUPPORT: Enable Firestore offline persistence (IndexedDB)
 // This allows all Firestore queries to work with cached data when offline

@@ -3,7 +3,8 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { lazy, Suspense, useEffect } from "react";
 import ErrorBoundary from "./ErrorBoundary";
 import { OfflineIndicator } from "./components/OfflineIndicator";
-import { initSyncManager } from "./utils/syncManager";
+import { initSyncManager, registerOperationHandler } from "./utils/syncManager";
+import { handleGeneratePaperOfflineSync } from "./utils/generatePaperHandler"; // 📱 PWA: Offline paper generation
 
 // Public (keep eagerly loaded — small & needed on first paint)
 import Landing  from "./pages/Landing/Landing";
@@ -176,6 +177,8 @@ export default function App() {
 function SyncInitializer() {
   useEffect(() => {
     initSyncManager();
+    // 📱 PWA: Register handler for offline paper generation
+    registerOperationHandler('GENERATE_PAPER', handleGeneratePaperOfflineSync);
   }, []);
 
   return null;
