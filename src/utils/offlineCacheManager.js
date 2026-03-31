@@ -44,7 +44,7 @@ function getCacheIfValid(key) {
     }
     return data;
   } catch (error) {
-    console.error('Cache parsing error:', error);
+    if (process.env.NODE_ENV === 'development') console.error('Cache parsing error:', error);
     return null;
   }
 }
@@ -57,42 +57,66 @@ function getCacheIfValid(key) {
  */
 export async function cacheAccessibleQuestions(user) {
   if (!user || !user.uid) {
-    console.warn('Cannot cache: No user');
+    if (process.env.NODE_ENV === 'development') console.warn('Cannot cache: No user');
     return;
   }
 
   try {
-    console.log('📚 Caching accessible questions for:', user.email);
+    if (process.env.NODE_ENV === 'development') console.log('📚 Caching accessible questions for:', user.email);
 
-    // Get all questions
     const questionsRef = collection(db, 'questions');
-    const snapshots = await getDocs(questionsRef);
+    const queries = [];
 
+    // Build queries for each assigned subject (checking both 'subject' and 'Subject' fields)
+    if (user.assignedSubjects && user.assignedSubjects.length > 0) {
+      for (const subject of user.assignedSubjects) {
+        // Firestore doesn't support case-insensitive queries, so we query as-is
+        // The data should be stored with consistent casing
+        queries.push(query(questionsRef, where('subject', '==', subject)));
+        queries.push(query(questionsRef, where('Subject', '==', subject)));
+      }
+    }
+
+    // Build query for department (checking both 'department' and 'Department' fields)
+    if (user.department) {
+      queries.push(query(questionsRef, where('department', '==', user.department)));
+      queries.push(query(questionsRef, where('Department', '==', user.department)));
+    }
+
+    // If no queries to run, clear cache and return
+    if (queries.length === 0) {
+      setCacheWithTimestamp(CACHE_KEYS.QUESTIONS, []);
+      if (process.env.NODE_ENV === 'development') console.log('✅ Cached 0 accessible questions (no subjects or department assigned)');
+      return;
+    }
+
+    // Execute all queries in parallel
+    const results = await Promise.allSettled(queries.map(q => getDocs(q)));
+    const snapshots = results
+      .filter(r => r.status === 'fulfilled')
+      .map(r => r.value);
+    if (process.env.NODE_ENV === 'development') {
+      const failed = results.filter(r => r.status === 'rejected');
+      if (failed.length > 0) console.warn('Some cache queries failed:', failed.length);
+    }
+
+    // Combine results and deduplicate by document ID
+    const seenIds = new Set();
     const filteredQuestions = [];
 
-    snapshots.forEach((doc) => {
-      const q = doc.data();
-
-      // Include if:
-      // 1. Subject is in user's assigned subjects (case-insensitive), OR
-      // 2. Department matches user's department (case-insensitive)
-      const isAssignedSubject =
-        user.assignedSubjects &&
-        user.assignedSubjects.some(s => s.toLowerCase() === (q.Subject || q.subject || '').toLowerCase());
-
-      const isDepartmentMatch =
-        user.department &&
-        (q.Department || q.department || '').toLowerCase() === user.department.toLowerCase();
-
-      if (isAssignedSubject || isDepartmentMatch) {
-        filteredQuestions.push({ id: doc.id, ...q });
-      }
-    });
+    for (const snapshot of snapshots) {
+      snapshot.forEach((doc) => {
+        if (!seenIds.has(doc.id)) {
+          seenIds.add(doc.id);
+          filteredQuestions.push({ id: doc.id, ...doc.data() });
+        }
+      });
+    }
 
     setCacheWithTimestamp(CACHE_KEYS.QUESTIONS, filteredQuestions);
-    console.log(`✅ Cached ${filteredQuestions.length} accessible questions (out of ${snapshots.size} total)`);
+    if (process.env.NODE_ENV === 'development') console.log(`✅ Cached ${filteredQuestions.length} accessible questions`);
   } catch (error) {
-    console.error('❌ Failed to cache questions:', error);
+    if (process.env.NODE_ENV === 'development') console.error('❌ Failed to cache questions:', error);
   }
 }
 
@@ -102,12 +126,12 @@ export async function cacheAccessibleQuestions(user) {
  */
 export async function cacheUserPapers(userId) {
   if (!userId) {
-    console.warn('Cannot cache: No user ID');
+    if (process.env.NODE_ENV === 'development') console.warn('Cannot cache: No user ID');
     return;
   }
 
   try {
-    console.log('📋 Caching user papers for:', userId);
+    if (process.env.NODE_ENV === 'development') console.log('📋 Caching user papers for:', userId);
 
     const papersRef = collection(db, 'papers');
     const papersQuery = query(papersRef, where('userId', '==', userId));
@@ -119,9 +143,9 @@ export async function cacheUserPapers(userId) {
     });
 
     setCacheWithTimestamp(CACHE_KEYS.PAPERS, papers);
-    console.log(`✅ Cached ${papers.length} papers`);
+    if (process.env.NODE_ENV === 'development') console.log(`✅ Cached ${papers.length} papers`);
   } catch (error) {
-    console.error('❌ Failed to cache papers:', error);
+    if (process.env.NODE_ENV === 'development') console.error('❌ Failed to cache papers:', error);
   }
 }
 
@@ -130,12 +154,12 @@ export async function cacheUserPapers(userId) {
  */
 export async function cacheUserTemplates(userId) {
   if (!userId) {
-    console.warn('Cannot cache: No user ID');
+    if (process.env.NODE_ENV === 'development') console.warn('Cannot cache: No user ID');
     return;
   }
 
   try {
-    console.log('📄 Caching user templates for:', userId);
+    if (process.env.NODE_ENV === 'development') console.log('📄 Caching user templates for:', userId);
 
     const templatesRef = collection(db, 'templates');
     const templatesQuery = query(templatesRef, where('userId', '==', userId));
@@ -147,9 +171,9 @@ export async function cacheUserTemplates(userId) {
     });
 
     setCacheWithTimestamp(CACHE_KEYS.TEMPLATES, templates);
-    console.log(`✅ Cached ${templates.length} templates`);
+    if (process.env.NODE_ENV === 'development') console.log(`✅ Cached ${templates.length} templates`);
   } catch (error) {
-    console.error('❌ Failed to cache templates:', error);
+    if (process.env.NODE_ENV === 'development') console.error('❌ Failed to cache templates:', error);
   }
 }
 
@@ -158,7 +182,7 @@ export async function cacheUserTemplates(userId) {
  */
 export async function cacheSubjects() {
   try {
-    console.log('📚 Caching subjects...');
+    if (process.env.NODE_ENV === 'development') console.log('📚 Caching subjects...');
 
     const subjectsRef = collection(db, 'subjects');
     const snapshots = await getDocs(subjectsRef);
@@ -169,9 +193,9 @@ export async function cacheSubjects() {
     });
 
     setCacheWithTimestamp(CACHE_KEYS.SUBJECTS, subjects);
-    console.log(`✅ Cached ${subjects.length} subjects`);
+    if (process.env.NODE_ENV === 'development') console.log(`✅ Cached ${subjects.length} subjects`);
   } catch (error) {
-    console.error('❌ Failed to cache subjects:', error);
+    if (process.env.NODE_ENV === 'development') console.error('❌ Failed to cache subjects:', error);
   }
 }
 
@@ -183,7 +207,7 @@ export async function cacheUserData(user) {
   if (!user || !user.uid) return;
 
   try {
-    console.log('💾 Starting offline data cache for:', user.email);
+    if (process.env.NODE_ENV === 'development') console.log('💾 Starting offline data cache for:', user.email);
 
     // Cache in parallel
     await Promise.all([
@@ -193,9 +217,9 @@ export async function cacheUserData(user) {
       cacheSubjects(),
     ]);
 
-    console.log('✅ Offline data cache complete');
+    if (process.env.NODE_ENV === 'development') console.log('✅ Offline data cache complete');
   } catch (error) {
-    console.error('❌ Error caching offline data:', error);
+    if (process.env.NODE_ENV === 'development') console.error('❌ Error caching offline data:', error);
   }
 }
 
@@ -234,7 +258,7 @@ export function clearOfflineCache() {
   Object.values(CACHE_KEYS).forEach((key) => {
     localStorage.removeItem(key);
   });
-  console.log('🗑️ Offline cache cleared');
+  if (process.env.NODE_ENV === 'development') console.log('🗑️ Offline cache cleared');
 }
 
 /**
@@ -264,26 +288,36 @@ export async function getOfflineCacheStats(user) {
     // Count total accessible questions (user's subject + department)
     let accessibleCount = 0;
     try {
-      const allQuestionsRef = collection(db, 'questions');
-      const allQuestions = await getDocs(allQuestionsRef);
+      const questionsRef = collection(db, 'questions');
+      const queries = [];
 
-      allQuestions.forEach((doc) => {
-        const q = doc.data();
-
-        const isAssignedSubject =
-          user.assignedSubjects &&
-          user.assignedSubjects.some(s => s.toLowerCase() === (q.Subject || q.subject || '').toLowerCase());
-
-        const isDepartmentMatch =
-          user.department &&
-          (q.Department || q.department || '').toLowerCase() === user.department.toLowerCase();
-
-        if (isAssignedSubject || isDepartmentMatch) {
-          accessibleCount++;
+      if (user.assignedSubjects && user.assignedSubjects.length > 0) {
+        for (const subject of user.assignedSubjects) {
+          queries.push(query(questionsRef, where('subject', '==', subject)));
+          queries.push(query(questionsRef, where('Subject', '==', subject)));
         }
-      });
+      }
+
+      if (user.department) {
+        queries.push(query(questionsRef, where('department', '==', user.department)));
+        queries.push(query(questionsRef, where('Department', '==', user.department)));
+      }
+
+      if (queries.length > 0) {
+        const results = await Promise.allSettled(queries.map(q => getDocs(q)));
+        const seen = new Set();
+        results
+          .filter(r => r.status === 'fulfilled')
+          .forEach(r => {
+            r.value.forEach(doc => {
+              if (!seen.has(doc.id)) {
+                seen.add(doc.id);
+                accessibleCount++;
+              }
+            });
+          });
+      }
     } catch {
-      // Firestore unreachable - use cached count as fallback
       accessibleCount = cachedQuestions.length;
     }
 
@@ -297,7 +331,7 @@ export async function getOfflineCacheStats(user) {
       total: accessibleCount,
     };
   } catch (error) {
-    console.error('Failed to get cache stats:', error);
+    if (process.env.NODE_ENV === 'development') console.error('Failed to get cache stats:', error);
     return {
       questions: { cached: 0, total: 0 },
       papers: { cached: 0, total: 0 },

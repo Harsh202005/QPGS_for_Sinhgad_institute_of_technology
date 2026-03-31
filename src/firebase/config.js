@@ -43,14 +43,14 @@ try {
       provider: new ReCaptchaV3Provider(process.env.REACT_APP_RECAPTCHA_SITE_KEY),
       isTokenAutoRefreshEnabled: true
     });
-    console.log('🔒 Firebase App Check enabled with reCAPTCHA v3 protection');
+    if (process.env.NODE_ENV === 'development') console.log('🔒 Firebase App Check enabled with reCAPTCHA v3 protection');
   } else if (process.env.REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY) {
     // Enterprise: Use reCAPTCHA Enterprise
     initializeAppCheck(app, {
       provider: new ReCaptchaEnterpriseProvider(process.env.REACT_APP_RECAPTCHA_ENTERPRISE_SITE_KEY),
       isTokenAutoRefreshEnabled: true
     });
-    console.log('🔒 Firebase App Check enabled with reCAPTCHA Enterprise protection');
+    if (process.env.NODE_ENV === 'development') console.log('🔒 Firebase App Check enabled with reCAPTCHA Enterprise protection');
   } else {
     // Check if running in production without App Check
     if (process.env.NODE_ENV === 'production') {
@@ -58,13 +58,17 @@ try {
       console.error('⚠️ Your application is vulnerable to CSRF attacks. Configure REACT_APP_RECAPTCHA_SITE_KEY immediately.');
     } else {
       // Development: Warn about missing App Check
-      console.warn('⚠️ Firebase App Check not configured. Add REACT_APP_RECAPTCHA_SITE_KEY to your .env file for CSRF protection in production.');
-      console.warn('📖 Setup guide: https://firebase.google.com/docs/app-check/web/recaptcha-provider');
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('⚠️ Firebase App Check not configured. Add REACT_APP_RECAPTCHA_SITE_KEY to your .env file for CSRF protection in production.');
+        console.warn('📖 Setup guide: https://firebase.google.com/docs/app-check/web/recaptcha-provider');
+      }
     }
   }
 } catch (error) {
-  console.error('❌ Failed to initialize Firebase App Check:', error.message);
-  console.warn('⚠️ Continuing without App Check protection. This is acceptable for development but should be fixed for production.');
+  if (process.env.NODE_ENV === 'development') {
+    console.error('❌ Failed to initialize Firebase App Check:', error.message);
+    console.warn('⚠️ Continuing without App Check protection. This is acceptable for development but should be fixed for production.');
+  }
 }
 
 export const auth = getAuth(app);
@@ -79,16 +83,16 @@ try {
       tabManager: persistentMultipleTabManager(),
     }),
   });
-  console.log('✅ Firebase offline persistence enabled (IndexedDB, multi-tab support)');
+  if (process.env.NODE_ENV === 'development') console.log('✅ Firebase offline persistence enabled (IndexedDB, multi-tab support)');
 } catch (err) {
   if (err.code === 'failed-precondition') {
-    console.warn('⚠️ Multiple tabs open with incompatible persistence. Falling back to default.');
+    if (process.env.NODE_ENV === 'development') console.warn('⚠️ Multiple tabs open with incompatible persistence. Falling back to default.');
     db = initializeFirestore(app);
   } else if (err.code === 'unimplemented') {
-    console.warn('⚠️ Browser does not support offline persistence. Using default.');
+    if (process.env.NODE_ENV === 'development') console.warn('⚠️ Browser does not support offline persistence. Using default.');
     db = initializeFirestore(app);
   } else {
-    console.error('❌ Failed to enable offline persistence:', err.message);
+    if (process.env.NODE_ENV === 'development') console.error('❌ Failed to enable offline persistence:', err.message);
     db = initializeFirestore(app);
   }
 }
@@ -97,8 +101,8 @@ export { db };
 // 🔐 PERSISTENT LOGIN: Enable Firebase Auth persistence
 setPersistence(auth, browserLocalPersistence)
   .then(() => {
-    console.log('✅ Firebase Auth persistence enabled (browser local storage)');
+    if (process.env.NODE_ENV === 'development') console.log('✅ Firebase Auth persistence enabled (browser local storage)');
   })
   .catch((error) => {
-    console.warn('⚠️ Failed to enable auth persistence:', error.code, error.message);
+    if (process.env.NODE_ENV === 'development') console.warn('⚠️ Failed to enable auth persistence:', error.code, error.message);
   });

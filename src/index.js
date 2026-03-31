@@ -21,7 +21,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/service-worker.js')
       .then((registration) => {
-        console.log('✅ Service Worker registered successfully:', registration);
+        if (process.env.NODE_ENV === 'development') console.log('✅ Service Worker registered successfully:', registration);
 
         // Listen for updates
         registration.addEventListener('updatefound', () => {
@@ -29,7 +29,7 @@ if ('serviceWorker' in navigator) {
           newWorker.addEventListener('statechange', () => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
               // New SW ready, notify user
-              console.log('🔄 App update available! Reload to see changes.');
+              if (process.env.NODE_ENV === 'development') console.log('🔄 App update available! Reload to see changes.');
               // Optional: Show UI notification to user
               window.dispatchEvent(new CustomEvent('swupdate', { detail: registration }));
             }
@@ -37,9 +37,9 @@ if ('serviceWorker' in navigator) {
         });
       })
       .catch((error) => {
-        console.error('❌ Service Worker registration failed:', error);
+        if (process.env.NODE_ENV === 'development') console.error('❌ Service Worker registration failed:', error);
       });
   });
 } else {
-  console.warn('⚠️ Service Workers not supported in this browser');
+  if (process.env.NODE_ENV === 'development') console.warn('⚠️ Service Workers not supported in this browser');
 }

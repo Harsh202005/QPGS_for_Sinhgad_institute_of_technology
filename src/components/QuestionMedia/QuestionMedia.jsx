@@ -39,6 +39,11 @@ function KatexSpan({ latex, displayMode }) {
   const ref = useRef(null);
   useEffect(() => {
     if (!ref.current) return;
+    // Validate LaTeX input length to prevent performance issues
+    if (!latex || latex.length > 2000) {
+      if (ref.current) ref.current.textContent = latex || '';
+      return;
+    }
     try {
       katex.render(latex, ref.current, {
         throwOnError: false,

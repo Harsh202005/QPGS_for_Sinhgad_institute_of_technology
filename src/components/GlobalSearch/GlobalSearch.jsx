@@ -25,11 +25,11 @@ const GlobalSearch = () => {
         if (Array.isArray(parsed)) {
           setRecentSearches(parsed);
         } else {
-          console.warn('Invalid recent searches format, clearing corrupted data');
+          if (process.env.NODE_ENV === 'development') console.warn('Invalid recent searches format, clearing corrupted data');
           localStorage.removeItem('qpgs-recent-searches');
         }
       } catch (e) {
-        console.error('Error loading recent searches:', e);
+        if (process.env.NODE_ENV === 'development') console.error('Error loading recent searches:', e);
         localStorage.removeItem('qpgs-recent-searches'); // Clear corrupted data
       }
     }

@@ -59,14 +59,14 @@ export function useOfflineQueue() {
         } catch (err) {
           // If the "online" execution fails (flaky/captive network),
           // fall back to queueing so offline behavior remains seamless.
-          console.warn('⚠️ Online execution failed; queueing operation:', type, err);
+          if (process.env.NODE_ENV === 'development') console.warn('⚠️ Online execution failed; queueing operation:', type, err);
           const opId = await queueOperation(type, payload);
           return { queued: true, id: opId, queuedDueToExecutionFailure: true };
         }
       } else if (!isOnline) {
         // Queue for later
         const opId = await queueOperation(type, payload);
-        console.log('💾 Operation queued for sync:', opId);
+        if (process.env.NODE_ENV === 'development') console.log('💾 Operation queued for sync:', opId);
         return { queued: true, id: opId };
       }
     },

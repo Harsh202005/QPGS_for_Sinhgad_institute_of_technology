@@ -47,7 +47,10 @@ export default function Register() {
 
   const validateStep2 = () => {
     if (!/\S+@\S+\.\S+/.test(email)) { setError("Enter a valid email address.");            return false; }
-    if (password.length < 6)         { setError("Password must be at least 6 characters."); return false; }
+    if (password.length < 8)         { setError("Password must be at least 8 characters.");          return false; }
+    if (!/[A-Z]/.test(password))     { setError("Password must include at least one uppercase letter."); return false; }
+    if (!/[a-z]/.test(password))     { setError("Password must include at least one lowercase letter."); return false; }
+    if (!/\d/.test(password))        { setError("Password must include at least one number.");       return false; }
     if (password !== confirm)        { setError("Passwords do not match.");                 return false; }
     setError(""); return true;
   };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { db } from "../../firebase/config";
-import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
+import { collection, getDocs, deleteDoc, doc, query, where, orderBy } from "firebase/firestore";
 import { jsPDF } from "jspdf";
 import { Document, Packer, Paragraph, TextRun, AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle, ImageRun } from "docx";
 import { saveAs } from "file-saver";
@@ -71,12 +71,14 @@ export default function MyPapers() {
   const fetchPapers = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, "papers"));
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       const isPrivileged = me.role === "admin" || me.role === "hod";
-      const scoped = isPrivileged ? data : data.filter(p => p.createdBy === me.uid);
-      scoped.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-      setPapers(scoped);
+      const papersRef = collection(db, "papers");
+      const papersQuery = isPrivileged
+        ? query(papersRef, orderBy("createdAt", "desc"))
+        : query(papersRef, where("createdBy", "==", me.uid), orderBy("createdAt", "desc"));
+      const snap = await getDocs(papersQuery);
+      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      setPapers(data);
     } catch (err) {
       console.error("Error fetching papers:", err);
       // Offline-friendly fallback: use cached papers if available

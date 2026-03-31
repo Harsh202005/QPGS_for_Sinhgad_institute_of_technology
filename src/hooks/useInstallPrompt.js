@@ -21,7 +21,7 @@ export function useInstallPrompt() {
 
     if (isIOSStandalone || isAndroidStandalone) {
       setIsInstalled(true);
-      console.log('📱 App is installed');
+      if (process.env.NODE_ENV === 'development') console.log('📱 App is installed');
     }
 
     // Listen for beforeinstallprompt event
@@ -29,7 +29,7 @@ export function useInstallPrompt() {
       e.preventDefault();
       setDeferredPrompt(e);
       setCanInstall(true);
-      console.log('✅ Install prompt available');
+      if (process.env.NODE_ENV === 'development') console.log('✅ Install prompt available');
     };
 
     // Listen for app installed event
@@ -37,7 +37,7 @@ export function useInstallPrompt() {
       setCanInstall(false);
       setIsInstalled(true);
       setDeferredPrompt(null);
-      console.log('🎉 App installed successfully');
+      if (process.env.NODE_ENV === 'development') console.log('🎉 App installed successfully');
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -54,7 +54,7 @@ export function useInstallPrompt() {
    */
   const promptInstall = useCallback(async () => {
     if (!deferredPrompt) {
-      console.warn('⚠️ Install prompt not available');
+      if (process.env.NODE_ENV === 'development') console.warn('⚠️ Install prompt not available');
       return false;
     }
 
@@ -63,16 +63,16 @@ export function useInstallPrompt() {
       const { outcome } = await deferredPrompt.userChoice;
 
       if (outcome === 'accepted') {
-        console.log('✅ User accepted install');
+        if (process.env.NODE_ENV === 'development') console.log('✅ User accepted install');
         setCanInstall(false);
         setDeferredPrompt(null);
         return true;
       } else {
-        console.log('❌ User rejected install');
+        if (process.env.NODE_ENV === 'development') console.log('❌ User rejected install');
         return false;
       }
     } catch (error) {
-      console.error('Install prompt error:', error);
+      if (process.env.NODE_ENV === 'development') console.error('Install prompt error:', error);
       return false;
     }
   }, [deferredPrompt]);

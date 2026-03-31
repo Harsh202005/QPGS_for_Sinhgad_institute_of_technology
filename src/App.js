@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { lazy, Suspense, useEffect } from "react";
 import ErrorBoundary from "./ErrorBoundary";
 import { OfflineIndicator } from "./components/OfflineIndicator";
+import { UpdateNotifier } from "./components/UpdateNotifier";
 import { initSyncManager, registerOperationHandler } from "./utils/syncManager";
 import { handleGeneratePaperOfflineSync } from "./utils/generatePaperHandler"; // 📱 PWA: Offline paper generation
 import { handleDeletePaperOfflineSync, handleUpdateProfileOfflineSync, handleUpdateSettingsOfflineSync } from "./utils/offlineHandlers"; // 📱 PWA: Offline handlers
@@ -65,7 +66,7 @@ function ProtectedRoute({ children, allowedRoles }) {
 
   // Critical fix: Null check for authentication context
   if (!auth) {
-    console.error("❌ Authentication system unavailable - AuthContext not properly initialized");
+    if (process.env.NODE_ENV === 'development') console.error("❌ Authentication system unavailable - AuthContext not properly initialized");
     return (
       <Navigate
         to="/login"
@@ -166,6 +167,7 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <AppRoutes />
+          <UpdateNotifier />
           <OfflineIndicator />
           <SyncInitializer />
         </AuthProvider>

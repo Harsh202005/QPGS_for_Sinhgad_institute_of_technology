@@ -1,3 +1,5 @@
+const DEBUG = false;
+
 // 📱 QPGS Service Worker - Cache-First Strategy for PWA Offline Support
 // This SW caches assets and API responses for offline access
 
@@ -27,10 +29,10 @@ const ASSET_PATTERNS = {
 
 // ✅ INSTALL: Precache app shell
 self.addEventListener('install', (event) => {
-  console.log('📦 Service Worker installing...');
+  if (DEBUG) console.log('📦 Service Worker installing...');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log('📌 Precaching app shell:', PRECACHE_URLS.length, 'assets');
+      if (DEBUG) console.log('📌 Precaching app shell:', PRECACHE_URLS.length, 'assets');
       return cache.addAll(PRECACHE_URLS);
     })
   );
@@ -40,7 +42,7 @@ self.addEventListener('install', (event) => {
 
 // ✅ ACTIVATE: Clean up old cache versions
 self.addEventListener('activate', (event) => {
-  console.log('🧹 Service Worker activating...');
+  if (DEBUG) console.log('🧹 Service Worker activating...');
   const validCaches = new Set([CACHE_NAME, RUNTIME_CACHE, STATIC_CACHE]);
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -48,7 +50,7 @@ self.addEventListener('activate', (event) => {
         cacheNames.map((cacheName) => {
           // Delete old versions
           if (!validCaches.has(cacheName)) {
-            console.log('🗑️ Deleting old cache:', cacheName);
+            if (DEBUG) console.log('🗑️ Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
         })
@@ -108,7 +110,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => {
           // Network error: return cached version or fallback
-          console.warn('❌ Fetch failed for:', request.url);
+          if (DEBUG) console.warn('❌ Fetch failed for:', request.url);
 
           // Try to return cached version if available
           return caches.match(request).then((cachedResponse) => {
@@ -198,4 +200,4 @@ self.addEventListener('message', (event) => {
   }
 });
 
-console.log('✅ QPGS Service Worker loaded v2 (Cache-First Strategy with asset-aware caching)');
+if (DEBUG) console.log('✅ QPGS Service Worker loaded v2 (Cache-First Strategy with asset-aware caching)');
