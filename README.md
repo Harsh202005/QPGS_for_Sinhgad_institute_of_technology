@@ -1,116 +1,53 @@
 # QPGS - Question Paper Generation System
 
-QPGS is a React + Firebase web application for managing question banks, generating papers, and supporting teacher/admin workflows at institute level.
+A modern web application for automated question paper generation, built for educational institutions.
 
-## Key Features
+## 📖 Documentation
 
-- Role-based access for staff, HOD, and admin users
-- Question upload, management, approval, and search
-- Paper generation and teacher submission workflows
-- Offline support with operation queue and sync recovery
-- Progressive enhancement with install/offline indicators
+**For complete documentation, see [`PROJECT_BLACK_BOOK.md`](PROJECT_BLACK_BOOK.md)** — includes:
+- Feature overview & user guides
+- Installation & deployment
+- Architecture & tech stack
+- API reference
+- Security setup
+- Troubleshooting
 
-## Tech Stack
+## ⚡ Quick Start
 
-- Frontend: React, React Router, React Scripts (CRA)
-- Backend services: Firebase Auth, Firestore, Firebase Storage
-- Utilities: jsPDF, XLSX, docx, mammoth, Recharts
-- Testing: Jest + Testing Library
+### Prerequisites
+- Node.js 18+
+- Firebase project with Firestore enabled
 
-## Prerequisites
+### Setup
+1. Clone: `git clone <repo-url>`
+2. Install: `npm install`
+3. Configure `.env` with Firebase credentials (see `.env.example`)
+4. Start: `npm start`
+5. Visit: `http://localhost:3000`
 
-- Node.js 18+ (recommended)
-- npm 9+ (recommended)
-- A Firebase project with:
-  - Authentication enabled
-  - Firestore configured
-  - Storage configured
-
-## Environment Setup
-
-1. Copy `.env.example` to `.env`.
-2. Fill all required Firebase values:
-
+### For Production
 ```bash
-REACT_APP_FIREBASE_API_KEY=
-REACT_APP_FIREBASE_AUTH_DOMAIN=
-REACT_APP_FIREBASE_PROJECT_ID=
-REACT_APP_FIREBASE_STORAGE_BUCKET=
-REACT_APP_FIREBASE_MESSAGING_SENDER_ID=
-REACT_APP_FIREBASE_APP_ID=
-REACT_APP_RECAPTCHA_SITE_KEY=
-```
-
-For production security hardening, follow `SECURITY_SETUP.md` to configure Firebase App Check and optional error monitoring.
-
-## Local Development
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Run the app:
-
-```bash
-npm start
-```
-
-The app is served at `http://localhost:3000`.
-
-## Testing
-
-Run all tests:
-
-```bash
-npm test -- --watch=false
-```
-
-Run tests in watch mode:
-
-```bash
+npm run build
 npm test
 ```
 
-## Build for Production
+Deploy to Netlify/Vercel (see PROJECT_BLACK_BOOK.md for detailed steps).
 
-Create an optimized production bundle:
+## 🔒 Security
 
-```bash
-npm run build
-```
+Built-in protections are automatic. For production hardening, see **Security Hardening** section in [PROJECT_BLACK_BOOK.md](PROJECT_BLACK_BOOK.md).
 
-Output is generated in the `build/` directory.
+## 🛠️ Tech Stack
+- React 19.2.4
+- Firebase (Auth + Firestore)
+- TailwindCSS
+- jsPDF + XLSX
+- Offline-first with IndexedDB
 
-## Deployment Checklist
+## 📝 License
 
-Before deploying, confirm:
+All rights reserved © 2025 Sinhgad Institute of Technology.
 
-- All required environment variables are set in the hosting platform
-- Firebase security rules are reviewed and deployed
-- Firebase App Check is configured for production
-- Tests pass (`npm test -- --watch=false`)
-- Production build succeeds (`npm run build`)
+---
 
-If you use Netlify, keep `netlify.toml` aligned with your current build command and publish directory.
-
-## Scripts
-
-- `npm start` - start development server
-- `npm test` - run Jest tests in watch mode
-- `npm run build` - create production build
-- `npm run eject` - eject CRA config (irreversible)
-
-## Project Notes
-
-- Main route and access control logic lives in `src/App.js`
-- Auth state and role profile loading is handled in `src/context/AuthContext.jsx`
-- Offline queue and sync logic are in `src/utils/offlineQueue.js` and `src/utils/syncManager.js`
-
-## Additional Documentation
-
-- `SECURITY_SETUP.md` - production security setup
-- `CODE_REVIEW_REPORT.md` - review findings and readiness notes
-- `REVIEW_IMPROVEMENTS.md` - applied review improvements
-- `PROJECT_BLACK_BOOK.md` - detailed project documentation
+**Questions?** See PROJECT_BLACK_BOOK.md → Troubleshooting section.
