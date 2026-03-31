@@ -1,8 +1,9 @@
 // 📱 QPGS Service Worker - Cache-First Strategy for PWA Offline Support
 // This SW caches assets and API responses for offline access
 
-const CACHE_NAME = 'qpgs-v1';
-const RUNTIME_CACHE = 'qpgs-runtime-v1';
+const CACHE_NAME = 'qpgs-v2';
+const RUNTIME_CACHE = 'qpgs-runtime-v2';
+const STATIC_CACHE = 'qpgs-static-v2';
 
 // Assets to precache on install (App Shell)
 const PRECACHE_URLS = [
@@ -12,16 +13,15 @@ const PRECACHE_URLS = [
   '/favicon.ico',
   '/logo192.png',
   '/logo512.png',
+  '/Mobile_LOGO.png',
 ];
 
 // Regex patterns for different asset types
 const ASSET_PATTERNS = {
-  // Static assets - cache aggressively
-  static: /\.(js|css|woff2?|ttf|eot|svg|otf)$/i,
-  images: /\.(png|jpg|jpeg|gif|webp|ico|svg)$/i,
-  // API calls to Firestore/Firebase
+  static: /\.(js|css)$/i,
+  images: /\.(png|jpg|jpeg|gif|webp|ico)$/i,
+  fonts: /\.(woff2?|ttf|eot|otf)$/i,
   api: /firestore\.googleapis\.com|firebaseio\.com/,
-  // External CDN images
   cdn: /cloudinary\.com|images\.unsplash\.com|cdn\./i,
 };
 
@@ -41,12 +41,13 @@ self.addEventListener('install', (event) => {
 // ✅ ACTIVATE: Clean up old cache versions
 self.addEventListener('activate', (event) => {
   console.log('🧹 Service Worker activating...');
+  const validCaches = new Set([CACHE_NAME, RUNTIME_CACHE, STATIC_CACHE]);
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
           // Delete old versions
-          if (cacheName !== CACHE_NAME && cacheName !== RUNTIME_CACHE) {
+          if (!validCaches.has(cacheName)) {
             console.log('🗑️ Deleting old cache:', cacheName);
             return caches.delete(cacheName);
           }
@@ -57,7 +58,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// ✅ FETCH: Cache-first strategy
+// ✅ FETCH: Cache-first strategy with asset-pattern-aware caching
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -67,19 +68,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Skip chrome extensions
-  if (url.protocol === 'chrome-extension:') {
+  // Skip chrome extensions and dev server
+  if (url.protocol === 'chrome-extension:' || url.protocol === 'ws:' || url.protocol === 'wss:') {
     return;
   }
+
+  // Determine cache target based on asset type
+  const cacheTarget = getCacheTarget(url);
 
   // Cache-first strategy (return cached version, update in background)
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {
         // Return cached response immediately
-        // Update cache in background
-        if (!isApiCall(url)) {
-          updateCacheInBackground(request);
+        // Update cache in background for non-API calls
+        if (cacheTarget !== 'skip' && !isApiCall(url)) {
+          updateCacheInBackground(request, cacheTarget);
         }
         return cachedResponse;
       }
@@ -92,19 +96,18 @@ self.addEventListener('fetch', (event) => {
             return response;
           }
 
-          // Clone response (can only read once)
-          const responseToCache = response.clone();
-
-          // Cache based on request type
-          const cacheName = isApiCall(url) ? RUNTIME_CACHE : CACHE_NAME;
-          caches.open(cacheName).then((cache) => {
-            cache.put(request, responseToCache);
-          });
+          // Cache based on asset type
+          if (cacheTarget !== 'skip') {
+            const responseToCache = response.clone();
+            caches.open(cacheTarget).then((cache) => {
+              cache.put(request, responseToCache);
+            });
+          }
 
           return response;
         })
         .catch(() => {
-          // Network error: return offline page or fallback
+          // Network error: return cached version or fallback
           console.warn('❌ Fetch failed for:', request.url);
 
           // Try to return cached version if available
@@ -118,19 +121,51 @@ self.addEventListener('fetch', (event) => {
               return caches.match('/index.html');
             }
 
-            // Return offline response
-            return new Response('Offline - resource not cached', {
-              status: 503,
-              statusText: 'Service Unavailable',
-              headers: new Headers({
-                'Content-Type': 'text/plain',
-              }),
-            });
+            // Return offline response with appropriate content type
+            const isAsset = url.pathname.match(/\.js$|\.css$/);
+            return new Response(
+              isAsset ? '' : 'Offline - resource not cached',
+              {
+                status: 503,
+                statusText: 'Service Unavailable',
+                headers: new Headers({
+                  'Content-Type': isAsset ? (url.pathname.endsWith('.js') ? 'application/javascript' : 'text/css') : 'text/plain',
+                }),
+              }
+            );
           });
         });
     })
   );
 });
+
+// ✅ UTILITY: Determine which cache to use based on asset type
+function getCacheTarget(url) {
+  const path = url.pathname;
+
+  // Static assets (JS/CSS bundles) → static cache
+  if (ASSET_PATTERNS.static.test(path)) {
+    return STATIC_CACHE;
+  }
+
+  // Fonts → static cache
+  if (ASSET_PATTERNS.fonts.test(path)) {
+    return STATIC_CACHE;
+  }
+
+  // Images (local + CDN) → runtime cache
+  if (ASSET_PATTERNS.images.test(path) || ASSET_PATTERNS.cdn.test(url.toString())) {
+    return RUNTIME_CACHE;
+  }
+
+  // API calls → runtime cache
+  if (isApiCall(url)) {
+    return RUNTIME_CACHE;
+  }
+
+  // Everything else → runtime cache
+  return RUNTIME_CACHE;
+}
 
 // ✅ UTILITY: Check if URL is an API call
 function isApiCall(url) {
@@ -138,7 +173,8 @@ function isApiCall(url) {
 }
 
 // ✅ UTILITY: Update cache in background
-function updateCacheInBackground(request) {
+function updateCacheInBackground(request, cacheName) {
+  const targetCache = cacheName || RUNTIME_CACHE;
   return fetch(request)
     .then((response) => {
       if (!response || response.status !== 200) {
@@ -146,7 +182,7 @@ function updateCacheInBackground(request) {
       }
 
       const responseToCache = response.clone();
-      caches.open(RUNTIME_CACHE).then((cache) => {
+      caches.open(targetCache).then((cache) => {
         cache.put(request, responseToCache);
       });
     })
@@ -162,4 +198,4 @@ self.addEventListener('message', (event) => {
   }
 });
 
-console.log('✅ QPGS Service Worker loaded (Cache-First Strategy)');
+console.log('✅ QPGS Service Worker loaded v2 (Cache-First Strategy with asset-aware caching)');

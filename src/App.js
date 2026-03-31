@@ -5,6 +5,7 @@ import ErrorBoundary from "./ErrorBoundary";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { initSyncManager, registerOperationHandler } from "./utils/syncManager";
 import { handleGeneratePaperOfflineSync } from "./utils/generatePaperHandler"; // 📱 PWA: Offline paper generation
+import { handleDeletePaperOfflineSync, handleUpdateProfileOfflineSync, handleUpdateSettingsOfflineSync } from "./utils/offlineHandlers"; // 📱 PWA: Offline handlers
 
 // Public (keep eagerly loaded — small & needed on first paint)
 import Landing  from "./pages/Landing/Landing";
@@ -177,8 +178,11 @@ export default function App() {
 function SyncInitializer() {
   useEffect(() => {
     initSyncManager();
-    // 📱 PWA: Register handler for offline paper generation
+    // 📱 PWA: Register handlers for offline operations
     registerOperationHandler('GENERATE_PAPER', handleGeneratePaperOfflineSync);
+    registerOperationHandler('DELETE_PAPER', handleDeletePaperOfflineSync);
+    registerOperationHandler('UPDATE_PROFILE', handleUpdateProfileOfflineSync);
+    registerOperationHandler('UPDATE_SETTINGS', handleUpdateSettingsOfflineSync);
   }, []);
 
   return null;

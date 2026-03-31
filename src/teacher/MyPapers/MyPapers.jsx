@@ -6,10 +6,11 @@ import { Document, Packer, Paragraph, TextRun, AlignmentType, Table, TableRow, T
 import { saveAs } from "file-saver";
 import logo from "../../assets/sinhgad_logo.jpg";
 import { useAuth } from "../../context/AuthContext";
+import { useOfflineQueue } from "../../hooks/useOfflineQueue"; // 📱 PWA: Offline queue support
 
 const ROWS_PER_PAGE = 10;
 
-const semLabel    = (s) => s ? `Semester ${s}` : s;
+const semLabel = (s) => s ? `Semester ${s}` : s;
 const toTitleCase = (s) => s ? s.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1)) : s;
 
 // Detect whether a paper uses the new grouped structure or old flat structure
@@ -20,14 +21,15 @@ const isGrouped = (paper) =>
 
 export default function MyPapers() {
   const me = useAuth();
+  const { queueOp } = useOfflineQueue(); // 📱 PWA: Offline queue support
 
-  const [papers,         setPapers]         = useState([]);
-  const [loading,        setLoading]        = useState(true);
-  const [search,         setSearch]         = useState("");
-  const [filterSubject,  setFilterSubject]  = useState("");
+  const [papers, setPapers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [filterSubject, setFilterSubject] = useState("");
   const [filterExamType, setFilterExamType] = useState("");
-  const [currentPage,    setCurrentPage]    = useState(1);
-  const [viewPaper,      setViewPaper]      = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [viewPaper, setViewPaper] = useState(null);
 
   useEffect(() => {
     if (!me.loading) fetchPapers();
@@ -61,16 +63,27 @@ export default function MyPapers() {
   const deletePaper = async (id) => {
     if (!window.confirm("Delete this paper? This cannot be undone.")) return;
     try {
-      await deleteDoc(doc(db, "papers", id));
-      setPapers(prev => prev.filter(p => p.id !== id));
-      // Close modal if the deleted paper was being viewed
-      if (viewPaper?.id === id) setViewPaper(null);
+      // 📱 PWA: Use offline queue for deletion
+      const result = await queueOp('DELETE_PAPER', { paperId: id }, async () => {
+        await deleteDoc(doc(db, "papers", id));
+        return { deleted: true };
+      });
+
+      if (result?.queued) {
+        // Remove from local state immediately for responsive UI
+        setPapers(prev => prev.filter(p => p.id !== id));
+        if (viewPaper?.id === id) setViewPaper(null);
+      } else {
+        // Online: already deleted, update local state
+        setPapers(prev => prev.filter(p => p.id !== id));
+        if (viewPaper?.id === id) setViewPaper(null);
+      }
     } catch {
       alert("Failed to delete paper. Please try again.");
     }
   };
 
-  const uniqueSubjects  = [...new Set(papers.map(p => p.subject).filter(Boolean))];
+  const uniqueSubjects = [...new Set(papers.map(p => p.subject).filter(Boolean))];
   const uniqueExamTypes = [...new Set(papers.map(p => p.examType).filter(Boolean))];
 
   const filteredPapers = papers.filter(paper => {
@@ -78,13 +91,13 @@ export default function MyPapers() {
       paper.paperId?.toLowerCase().includes(search.toLowerCase()) ||
       paper.subject?.toLowerCase().includes(search.toLowerCase()) ||
       paper.paperTitle?.toLowerCase().includes(search.toLowerCase());
-    const matchSubject  = filterSubject  ? paper.subject  === filterSubject  : true;
+    const matchSubject = filterSubject ? paper.subject === filterSubject : true;
     const matchExamType = filterExamType ? paper.examType === filterExamType : true;
     return matchSearch && matchSubject && matchExamType;
   });
 
   const totalPages = Math.ceil(filteredPapers.length / ROWS_PER_PAGE);
-  const paginated  = filteredPapers.slice((currentPage - 1) * ROWS_PER_PAGE, currentPage * ROWS_PER_PAGE);
+  const paginated = filteredPapers.slice((currentPage - 1) * ROWS_PER_PAGE, currentPage * ROWS_PER_PAGE);
 
   const formatDate = (paper) => {
     if (paper.createdAt?.seconds) return new Date(paper.createdAt.seconds * 1000).toLocaleDateString("en-IN");
@@ -93,7 +106,7 @@ export default function MyPapers() {
 
   const statusColor = (s) => {
     if (s === "Generated") return { color: "#60a5fa" };
-    if (s === "Approved")  return { color: "#86efac" };
+    if (s === "Approved") return { color: "#86efac" };
     return { color: "#94a3b8" };
   };
 
@@ -160,7 +173,7 @@ export default function MyPapers() {
         y += 6;
         g.sideA.forEach((sq) => {
           const lines = pdoc.splitTextToSize(sq.question, CW - 30);
-          const rowH  = Math.max(8, lines.length * 5.5);
+          const rowH = Math.max(8, lines.length * 5.5);
           // 🔧 OPTIMIZED: Use better threshold for individual questions
           if (y + rowH > MAX_Y) { pdoc.addPage(); y = 20; }
           pdoc.setFont(undefined, "bold"); pdoc.setFontSize(9.5);
@@ -188,7 +201,7 @@ export default function MyPapers() {
         y += 6;
         g.sideB.forEach((sq) => {
           const lines = pdoc.splitTextToSize(sq.question, CW - 30);
-          const rowH  = Math.max(8, lines.length * 5.5);
+          const rowH = Math.max(8, lines.length * 5.5);
           // 🔧 OPTIMIZED: Use better threshold for individual questions
           if (y + rowH > MAX_Y) { pdoc.addPage(); y = 20; }
           pdoc.setFont(undefined, "bold"); pdoc.setFontSize(9.5);
@@ -228,7 +241,7 @@ export default function MyPapers() {
           // 🔧 OPTIMIZED: Use better page height threshold
           if (y > MAX_Y) { pdoc.addPage(); y = 20; }
           const lines = pdoc.splitTextToSize(q.question || "", CW - 30);
-          const rowH  = Math.max(8, lines.length * 5.5);
+          const rowH = Math.max(8, lines.length * 5.5);
           pdoc.text(`Q${sIdx + 1}${String.fromCharCode(97 + i)}`, L, y);
           pdoc.text(lines, L + 14, y);
           pdoc.text(String(q.marks || ""), R, y, { align: "right" });
@@ -263,7 +276,7 @@ export default function MyPapers() {
     const logoBuffer = await fetchImageBuffer(logo);
 
     const docChildren = [];
-    
+
     // Header Table with Logo
     docChildren.push(
       new Table({
@@ -297,29 +310,33 @@ export default function MyPapers() {
         ]
       })
     );
-    
+
     docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, text: "________________________________________________________________________________________________" }));
     docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${paper.examType || ""} Examination`, bold: true, size: 24 })], spacing: { before: 200, after: 200 } }));
-    
+
     docChildren.push(
       new Table({
         width: { size: 100, type: WidthType.PERCENTAGE },
         borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
         rows: [
-          new TableRow({ children: [
-            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Subject: ${paper.subject || ""}`, size: 20 })] })] }),
-            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Semester: ${semLabel(paper.semester)}`, size: 20 })] })] }),
-            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Max. Marks: ${paper.totalMarks || ""}`, size: 20 })] })] }),
-          ]}),
-          new TableRow({ children: [
-            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Date: ${paper.examDate || ""}`, size: 20 })] })] }),
-            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph("")] }),
-            new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Time: ${paper.examTime || ""}`, size: 20 })] })] }),
-          ]})
+          new TableRow({
+            children: [
+              new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Subject: ${paper.subject || ""}`, size: 20 })] })] }),
+              new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Semester: ${semLabel(paper.semester)}`, size: 20 })] })] }),
+              new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Max. Marks: ${paper.totalMarks || ""}`, size: 20 })] })] }),
+            ]
+          }),
+          new TableRow({
+            children: [
+              new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Date: ${paper.examDate || ""}`, size: 20 })] })] }),
+              new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph("")] }),
+              new TableCell({ borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `Time: ${paper.examTime || ""}`, size: 20 })] })] }),
+            ]
+          })
         ]
       })
     );
-    
+
     docChildren.push(new Paragraph({ alignment: AlignmentType.CENTER, text: "________________________________________________________________________________________________", spacing: { after: 200 } }));
 
     if (isGrouped(paper)) {
@@ -337,15 +354,17 @@ export default function MyPapers() {
               width: { size: 100, type: WidthType.PERCENTAGE },
               borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
               rows: [
-                new TableRow({ children: [
-                  new TableCell({ width: { size: 5, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: sq.subLabel, bold: true, size: 20 })] })] }),
-                  new TableCell({ width: { size: 85, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: sq.question, size: 20 })] })] }),
-                  new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `[${gMarks}]`, bold: true, size: 20 })] })] }),
-                ]})
+                new TableRow({
+                  children: [
+                    new TableCell({ width: { size: 5, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: sq.subLabel, bold: true, size: 20 })] })] }),
+                    new TableCell({ width: { size: 85, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: sq.question, size: 20 })] })] }),
+                    new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `[${gMarks}]`, bold: true, size: 20 })] })] }),
+                  ]
+                })
               ]
             })
           );
-          
+
           if (sq.imageUrl) {
             const imgBuf = await fetchImageBuffer(sq.imageUrl);
             if (imgBuf) {
@@ -390,15 +409,17 @@ export default function MyPapers() {
               width: { size: 100, type: WidthType.PERCENTAGE },
               borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } },
               rows: [
-                new TableRow({ children: [
-                  new TableCell({ width: { size: 8, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Q${parseInt(sec) || sIdx + 1}${String.fromCharCode(97 + i)}`, size: 20 })] })] }),
-                  new TableCell({ width: { size: 82, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: q.question || "", size: 20 })] })] }),
-                  new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: String(q.marks || ""), size: 20 })] })] }),
-                ]})
+                new TableRow({
+                  children: [
+                    new TableCell({ width: { size: 8, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: `Q${parseInt(sec) || sIdx + 1}${String.fromCharCode(97 + i)}`, size: 20 })] })] }),
+                    new TableCell({ width: { size: 82, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ children: [new TextRun({ text: q.question || "", size: 20 })] })] }),
+                    new TableCell({ width: { size: 10, type: WidthType.PERCENTAGE }, borders: { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE } }, children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: String(q.marks || ""), size: 20 })] })] }),
+                  ]
+                })
               ]
             })
           );
-          
+
           if (q.imageUrl) {
             const imgBuf = await fetchImageBuffer(q.imageUrl);
             if (imgBuf) {
@@ -426,13 +447,13 @@ export default function MyPapers() {
   };
 
   // ── Styles ────────────────────────────────────────────────────────────
-  const glassCard    = { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", boxShadow: "0 8px 32px rgba(0,0,0,0.35)" };
+  const glassCard = { background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", boxShadow: "0 8px 32px rgba(0,0,0,0.35)" };
   const filterSelect = { padding: "9px 14px", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "10px", color: "#e2e8f0", fontSize: "13px", outline: "none", cursor: "pointer" };
-  const levelColor   = (l) => {
-    if (l === "Easy")      return { background: "rgba(110,231,183,0.15)", color: "#6ee7b7", border: "1px solid rgba(110,231,183,0.3)" };
+  const levelColor = (l) => {
+    if (l === "Easy") return { background: "rgba(110,231,183,0.15)", color: "#6ee7b7", border: "1px solid rgba(110,231,183,0.3)" };
     if (l === "Difficult") return { background: "rgba(252,165,165,0.15)", color: "#fca5a5", border: "1px solid rgba(252,165,165,0.3)" };
-    if (l === "Medium")    return { background: "rgba(253,224,71,0.15)",  color: "#fde047", border: "1px solid rgba(253,224,71,0.3)"  };
-    return                        { background: "rgba(99,102,241,0.15)",  color: "#c7d2fe", border: "1px solid rgba(99,102,241,0.3)"  };
+    if (l === "Medium") return { background: "rgba(253,224,71,0.15)", color: "#fde047", border: "1px solid rgba(253,224,71,0.3)" };
+    return { background: "rgba(99,102,241,0.15)", color: "#c7d2fe", border: "1px solid rgba(99,102,241,0.3)" };
   };
 
   const isPrivileged = me.role === "admin" || me.role === "hod";
@@ -600,12 +621,12 @@ export default function MyPapers() {
             <div className="mp-meta-strip" style={{ padding: "14px 24px", display: "flex", gap: "24px", flexWrap: "wrap", background: "rgba(99,102,241,0.08)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
               {[
                 ["Department", toTitleCase(viewPaper.department)],
-                ["Semester",   semLabel(viewPaper.semester)],
-                ["Subject",    viewPaper.subject],
-                ["Exam Type",  viewPaper.examType],
-                ["Date",       viewPaper.examDate],
-                ["Time",       viewPaper.examTime],
-                ["Total Marks",viewPaper.totalMarks],
+                ["Semester", semLabel(viewPaper.semester)],
+                ["Subject", viewPaper.subject],
+                ["Exam Type", viewPaper.examType],
+                ["Date", viewPaper.examDate],
+                ["Time", viewPaper.examTime],
+                ["Total Marks", viewPaper.totalMarks],
               ].map(([label, value]) => (
                 <div key={label}>
                   <div style={{ color: "#64748b", fontSize: "11px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</div>

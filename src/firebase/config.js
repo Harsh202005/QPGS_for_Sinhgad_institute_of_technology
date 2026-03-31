@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth, setPersistence, browserLocalPersistence } from "firebase/auth";
-import { getFirestore, enableIndexedDbPersistence } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 
 // 🔒 SECURITY: CSRF Protection via Firebase App Check
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider } from "firebase/app-check";
@@ -68,10 +68,33 @@ try {
 }
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+
+// 📱 PWA OFFLINE SUPPORT: Enable Firestore offline persistence (IndexedDB)
+// Uses Firebase v12 persistentLocalCache API (replaces deprecated enableIndexedDbPersistence)
+// Supports multiple tabs via persistentMultipleTabManager
+let db;
+try {
+  db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager(),
+    }),
+  });
+  console.log('✅ Firebase offline persistence enabled (IndexedDB, multi-tab support)');
+} catch (err) {
+  if (err.code === 'failed-precondition') {
+    console.warn('⚠️ Multiple tabs open with incompatible persistence. Falling back to default.');
+    db = initializeFirestore(app);
+  } else if (err.code === 'unimplemented') {
+    console.warn('⚠️ Browser does not support offline persistence. Using default.');
+    db = initializeFirestore(app);
+  } else {
+    console.error('❌ Failed to enable offline persistence:', err.message);
+    db = initializeFirestore(app);
+  }
+}
+export { db };
 
 // 🔐 PERSISTENT LOGIN: Enable Firebase Auth persistence
-// This allows users to stay logged in across app restarts without re-entering credentials
 setPersistence(auth, browserLocalPersistence)
   .then(() => {
     console.log('✅ Firebase Auth persistence enabled (browser local storage)');
@@ -79,18 +102,3 @@ setPersistence(auth, browserLocalPersistence)
   .catch((error) => {
     console.warn('⚠️ Failed to enable auth persistence:', error.code, error.message);
   });
-
-// 📱 PWA OFFLINE SUPPORT: Enable Firestore offline persistence (IndexedDB)
-// This allows all Firestore queries to work with cached data when offline
-try {
-  enableIndexedDbPersistence(db);
-  console.log('✅ Firebase offline persistence enabled (IndexedDB)');
-} catch (err) {
-  if (err.code === 'failed-precondition') {
-    console.warn('⚠️ Multiple tabs open or indexed DB disabled. Offline persistence not available.');
-  } else if (err.code === 'unimplemented') {
-    console.warn('⚠️ Browser does not support offline persistence.');
-  } else {
-    console.error('❌ Failed to enable offline persistence:', err.message);
-  }
-}

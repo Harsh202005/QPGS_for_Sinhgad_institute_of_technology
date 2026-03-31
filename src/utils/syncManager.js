@@ -18,11 +18,7 @@ const RETRY_DELAYS = [1000, 2000, 4000, 8000, 16000]; // ms
  * Operation handlers - maps operation type to function
  * These will be registered by components
  */
-const operationHandlers = {
-  GENERATE_PAPER: null,
-  UPLOAD_QUESTION: null,
-  APPROVE_QUESTION: null,
-};
+const operationHandlers = {};
 
 /**
  * Register handler for specific operation type
@@ -30,12 +26,8 @@ const operationHandlers = {
  * @param {function} handler - Async function to execute operation
  */
 export function registerOperationHandler(type, handler) {
-  if (operationHandlers.hasOwnProperty(type)) {
-    operationHandlers[type] = handler;
-    console.log('✅ Handler registered for:', type);
-  } else {
-    console.warn('⚠️ Unknown operation type:', type);
-  }
+  operationHandlers[type] = handler;
+  console.log('✅ Handler registered for:', type);
 }
 
 /**

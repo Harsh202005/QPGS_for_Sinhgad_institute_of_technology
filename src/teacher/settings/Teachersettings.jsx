@@ -64,7 +64,7 @@ export default function TeacherSettings() {
   const [savingNotifs,   setSavingNotifs]   = useState(false);
 
   const [toast, setToast] = useState(null);
-  const [cacheStats, setCacheStats] = useState({ cached: 0, total: 0 });
+  const [cacheStats, setCacheStats] = useState({ questions: { cached: 0, total: 0 }, papers: { cached: 0, total: 0 }, templates: { cached: 0, total: 0 }, subjects: { cached: 0, total: 0 } });
   const [cachingInProgress, setCachingInProgress] = useState(false);
 
   // FIX: fetch departments from Firestore questions — same source as GeneratePaper
@@ -129,7 +129,7 @@ export default function TeacherSettings() {
       // Update stats
       const stats = await getOfflineCacheStats(me);
       setCacheStats(stats);
-      showToast(`Cache refreshed! ${stats.cached}/${stats.total} questions cached.`, "success");
+      showToast(`Cache refreshed! ${stats.questions.cached}/${stats.questions.total} questions, ${stats.subjects.cached} subjects cached.`, "success");
     } catch (e) {
       console.error("Cache refresh failed:", e);
       showToast("Failed to refresh cache.", "error");
@@ -333,17 +333,30 @@ export default function TeacherSettings() {
         <div style={{ ...card, padding: "26px" }}>
           <SectionHeader title="💾 Offline Storage" subtitle="Data cached for offline use." />
           <div>
+            {/* Questions cache */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <p style={{ margin: 0, fontSize: "13px", color: "#e2e8f0" }}>Questions cached: {cacheStats.cached}/{cacheStats.total}</p>
-              <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#6366f1" }}>{cacheStats.total > 0 ? Math.round((cacheStats.cached / cacheStats.total) * 100) : 0}%</p>
+              <p style={{ margin: 0, fontSize: "13px", color: "#e2e8f0" }}>Questions: {cacheStats.questions.cached}/{cacheStats.questions.total}</p>
+              <p style={{ margin: 0, fontSize: "13px", fontWeight: "600", color: "#6366f1" }}>{cacheStats.questions.total > 0 ? Math.round((cacheStats.questions.cached / cacheStats.questions.total) * 100) : 0}%</p>
             </div>
-            <div style={{ width: "100%", height: "8px", background: "rgba(255,255,255,0.08)", borderRadius: "4px", overflow: "hidden" }}>
+            <div style={{ width: "100%", height: "8px", background: "rgba(255,255,255,0.08)", borderRadius: "4px", overflow: "hidden", marginBottom: "12px" }}>
               <div style={{
                 height: "100%",
-                width: `${cacheStats.total > 0 ? (cacheStats.cached / cacheStats.total) * 100 : 0}%`,
+                width: `${cacheStats.questions.total > 0 ? (cacheStats.questions.cached / cacheStats.questions.total) * 100 : 0}%`,
                 background: "linear-gradient(90deg, #6366f1, #8b5cf6)",
                 transition: "width 0.3s ease"
               }} />
+            </div>
+            {/* Other collections summary */}
+            <div style={{ display: "flex", gap: "16px", flexWrap: "wrap", marginBottom: "12px" }}>
+              <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+                📄 {cacheStats.papers.cached} papers
+              </span>
+              <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+                📋 {cacheStats.templates.cached} templates
+              </span>
+              <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+                📚 {cacheStats.subjects.cached} subjects
+              </span>
             </div>
             <p style={{ margin: "8px 0 0", fontSize: "11px", color: "#64748b" }}>Available offline when you don't have internet connection.</p>
             <button onClick={refreshOfflineCache} disabled={cachingInProgress}

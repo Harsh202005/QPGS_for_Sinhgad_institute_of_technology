@@ -105,6 +105,11 @@ export async function generateQuestionsAI(params) {
     defaultMarks,
   } = params;
 
+  // 📱 PWA: Check connectivity before calling external API
+  if (!navigator.onLine) {
+    throw new Error("You're offline. AI question generation requires an internet connection. Please connect and try again.");
+  }
+
   const easyCount      = Math.round((easyPct / 100) * totalQuestions);
   const mediumCount    = Math.round((mediumPct / 100) * totalQuestions);
   const difficultCount = totalQuestions - easyCount - mediumCount;
@@ -152,17 +157,22 @@ ${syllabusText.slice(0, 8000)}`;
   }
 
   // Google Gemini natively allows browser (CORS) requests and is incredibly fast, avoiding the 504 timeout.
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-      }
-    }),
-  });
+  let response;
+  try {
+    response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+        }
+      }),
+    });
+  } catch (fetchErr) {
+    throw new Error("Network error: Unable to reach the AI service. Please check your internet connection and try again.");
+  }
 
   if (!response.ok) {
     const errText = await response.text();

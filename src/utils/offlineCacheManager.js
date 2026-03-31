@@ -239,48 +239,70 @@ export function clearOfflineCache() {
 
 /**
  * Get cache statistics for display in settings
- * Only counts questions the user has access to
+ * Shows stats for all cached collections
  */
 export async function getOfflineCacheStats(user) {
   try {
     const cachedQuestions = getCachedQuestions();
+    const cachedPapers = getCachedPapers();
+    const cachedTemplates = getCachedTemplates();
+    const cachedSubjects = getCachedSubjects();
 
-    // If no user, just return cached count
+    // If no user, just return cached counts
     if (!user || !user.uid) {
       return {
+        questions: { cached: cachedQuestions.length, total: cachedQuestions.length },
+        papers: { cached: cachedPapers.length, total: cachedPapers.length },
+        templates: { cached: cachedTemplates.length, total: cachedTemplates.length },
+        subjects: { cached: cachedSubjects.length, total: cachedSubjects.length },
+        // Backward compat
         cached: cachedQuestions.length,
         total: cachedQuestions.length,
       };
     }
 
     // Count total accessible questions (user's subject + department)
-    const allQuestionsRef = collection(db, 'questions');
-    const allQuestions = await getDocs(allQuestionsRef);
-
     let accessibleCount = 0;
-    allQuestions.forEach((doc) => {
-      const q = doc.data();
+    try {
+      const allQuestionsRef = collection(db, 'questions');
+      const allQuestions = await getDocs(allQuestionsRef);
 
-      const isAssignedSubject =
-        user.assignedSubjects &&
-        user.assignedSubjects.some(s => s.toLowerCase() === (q.Subject || q.subject || '').toLowerCase());
+      allQuestions.forEach((doc) => {
+        const q = doc.data();
 
-      const isDepartmentMatch =
-        user.department &&
-        (q.Department || q.department || '').toLowerCase() === user.department.toLowerCase();
+        const isAssignedSubject =
+          user.assignedSubjects &&
+          user.assignedSubjects.some(s => s.toLowerCase() === (q.Subject || q.subject || '').toLowerCase());
 
-      if (isAssignedSubject || isDepartmentMatch) {
-        accessibleCount++;
-      }
-    });
+        const isDepartmentMatch =
+          user.department &&
+          (q.Department || q.department || '').toLowerCase() === user.department.toLowerCase();
+
+        if (isAssignedSubject || isDepartmentMatch) {
+          accessibleCount++;
+        }
+      });
+    } catch {
+      // Firestore unreachable - use cached count as fallback
+      accessibleCount = cachedQuestions.length;
+    }
 
     return {
+      questions: { cached: cachedQuestions.length, total: accessibleCount },
+      papers: { cached: cachedPapers.length, total: cachedPapers.length },
+      templates: { cached: cachedTemplates.length, total: cachedTemplates.length },
+      subjects: { cached: cachedSubjects.length, total: cachedSubjects.length },
+      // Backward compat
       cached: cachedQuestions.length,
       total: accessibleCount,
     };
   } catch (error) {
     console.error('Failed to get cache stats:', error);
     return {
+      questions: { cached: 0, total: 0 },
+      papers: { cached: 0, total: 0 },
+      templates: { cached: 0, total: 0 },
+      subjects: { cached: 0, total: 0 },
       cached: 0,
       total: 0,
     };
