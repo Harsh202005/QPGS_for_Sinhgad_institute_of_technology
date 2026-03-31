@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import toast, { Toaster } from "react-hot-toast";
 import { db } from "../../firebase/config";
 import { collection, getDocs, deleteDoc, doc } from "firebase/firestore";
 import { jsPDF } from "jspdf";
@@ -7,6 +8,7 @@ import { saveAs } from "file-saver";
 import logo from "../../assets/sinhgad_logo.jpg";
 import { useAuth } from "../../context/AuthContext";
 import { useOfflineQueue } from "../../hooks/useOfflineQueue"; // 📱 PWA: Offline queue support
+import { getCachedPapers } from "../../utils/offlineCacheManager";
 
 const ROWS_PER_PAGE = 10;
 
@@ -18,6 +20,30 @@ const isGrouped = (paper) =>
   Array.isArray(paper.questions) &&
   paper.questions.length > 0 &&
   paper.questions[0].sideA !== undefined;
+
+const stableStringify = (value) => {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => stableStringify(item)).join(",")}]`;
+  }
+  if (value && typeof value === "object") {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
+
+const buildPaperSignature = (paper) =>
+  stableStringify({
+    paperId: paper?.paperId || "",
+    subject: paper?.subject || "",
+    examType: paper?.examType || "",
+    examDate: paper?.examDate || "",
+    examTime: paper?.examTime || "",
+    status: paper?.status || "",
+    totalMarks: Number(paper?.totalMarks || 0),
+    groups: paper?.groups || [],
+    questions: paper?.questions || [],
+  });
 
 export default function MyPapers() {
   const me = useAuth();
@@ -53,18 +79,27 @@ export default function MyPapers() {
       setPapers(scoped);
     } catch (err) {
       console.error("Error fetching papers:", err);
-      alert("Failed to load papers. Please check your connection.");
+      // Offline-friendly fallback: use cached papers if available
+      const cached = getCachedPapers();
+      if (cached && cached.length > 0) {
+        setPapers(cached);
+      } else {
+        alert("Failed to load papers. Please check your connection.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   // FIX: filter local state instead of re-fetching entire collection from Firestore
-  const deletePaper = async (id) => {
+  const deletePaper = async (paper) => {
+    const id = paper?.id;
+    if (!id) return;
     if (!window.confirm("Delete this paper? This cannot be undone.")) return;
     try {
+      const expectedSignature = buildPaperSignature(paper);
       // 📱 PWA: Use offline queue for deletion
-      const result = await queueOp('DELETE_PAPER', { paperId: id }, async () => {
+      const result = await queueOp('DELETE_PAPER', { paperId: id, expectedSignature }, async () => {
         await deleteDoc(doc(db, "papers", id));
         return { deleted: true };
       });
@@ -73,13 +108,22 @@ export default function MyPapers() {
         // Remove from local state immediately for responsive UI
         setPapers(prev => prev.filter(p => p.id !== id));
         if (viewPaper?.id === id) setViewPaper(null);
+        toast.success("Paper queued for deletion. Will sync when online.");
       } else {
         // Online: already deleted, update local state
         setPapers(prev => prev.filter(p => p.id !== id));
         if (viewPaper?.id === id) setViewPaper(null);
+        toast.success("Paper deleted successfully.");
       }
-    } catch {
-      alert("Failed to delete paper. Please try again.");
+    } catch (err) {
+      const errorMsg = err?.message || "";
+      if (errorMsg.includes("conflict")) {
+        toast.error("Paper was updated while offline. Refresh to see latest version.");
+      } else if (errorMsg.includes("offline")) {
+        toast.error("Failed to delete: Connection lost. Will retry when online.");
+      } else {
+        toast.error(`Failed to delete paper: ${errorMsg || "Please try again."}`);
+      }
     }
   };
 
@@ -467,6 +511,7 @@ export default function MyPapers() {
 
   return (
     <div style={{ minHeight: "100vh", background: "linear-gradient(135deg,#0a0f2e 0%,#0d1b4b 50%,#0a1628 100%)", padding: "40px 32px", fontFamily: "'Segoe UI',system-ui,sans-serif", position: "relative", color: "#e2e8f0" }}>
+      <Toaster position="top-right" reverseOrder={false} />
       <div style={{ position: "fixed", top: "-10%", left: "-5%", width: "400px", height: "400px", background: "radial-gradient(circle,rgba(99,102,241,0.18) 0%,transparent 70%)", pointerEvents: "none", zIndex: 0 }} />
       <div style={{ position: "fixed", bottom: 0, right: "-5%", width: "500px", height: "400px", background: "radial-gradient(circle,rgba(139,92,246,0.14) 0%,transparent 70%)", pointerEvents: "none", zIndex: 0 }} />
 
@@ -551,7 +596,7 @@ export default function MyPapers() {
                           style={{ padding: "5px 12px", background: "rgba(59,130,246,0.15)", border: "1px solid rgba(59,130,246,0.3)", borderRadius: "7px", color: "#93c5fd", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
                           📄 Word
                         </button>
-                        <button onClick={() => deletePaper(paper.id)}
+                        <button onClick={() => deletePaper(paper)}
                           style={{ padding: "5px 12px", background: "rgba(239,68,68,0.12)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "7px", color: "#fca5a5", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>
                           🗑
                         </button>

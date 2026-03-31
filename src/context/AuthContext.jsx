@@ -48,7 +48,23 @@ export function AuthProvider({ children }) {
       }
       try {
         const snap = await getDoc(doc(db, "users", firebaseUser.uid));
-        if (!snap.exists()) { setUser({ loading: false, uid: null }); return; }
+        if (!snap.exists()) {
+          // Offline fallback: use cached user profile if available
+          try {
+            const cachedUser = localStorage.getItem('qpgs_cached_user');
+            if (cachedUser) {
+              const parsed = JSON.parse(cachedUser);
+              if (parsed?.uid === firebaseUser.uid) {
+                setUser({ ...parsed, loading: false });
+                return;
+              }
+            }
+          } catch {
+            // ignore cache parse errors
+          }
+          setUser({ loading: false, uid: null });
+          return;
+        }
         const d = snap.data();
         const userData = {
           loading:           false,
@@ -71,6 +87,19 @@ export function AuthProvider({ children }) {
         cacheUserData(userData).catch(console.error);
       } catch (err) {
         console.error("AuthContext: failed to fetch user doc", err);
+        // Offline fallback: use cached user profile if available
+        try {
+          const cachedUser = localStorage.getItem('qpgs_cached_user');
+          if (cachedUser) {
+            const parsed = JSON.parse(cachedUser);
+            if (parsed?.uid === firebaseUser.uid) {
+              setUser({ ...parsed, loading: false });
+              return;
+            }
+          }
+        } catch {
+          // ignore cache parse errors
+        }
         setUser({ loading: false, uid: null });
       }
     });

@@ -107,9 +107,11 @@ async function processOperation(operation) {
 
       await updateOperation(id, 'pending', error.message);
 
-      // Retry after delay
+      // Retry after delay by kicking off a new sync run.
+      // This ensures we always read the latest retries/status from IndexedDB
+      // instead of reusing a stale in-memory operation snapshot.
       setTimeout(() => {
-        processOperation(operation).catch(console.error);
+        startSync().catch(console.error);
       }, delayMs);
     } else {
       // Max retries exceeded

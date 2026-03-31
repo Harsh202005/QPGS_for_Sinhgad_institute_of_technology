@@ -1,70 +1,116 @@
-# Getting Started with Create React App
+# QPGS - Question Paper Generation System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+QPGS is a React + Firebase web application for managing question banks, generating papers, and supporting teacher/admin workflows at institute level.
 
-## Available Scripts
+## Key Features
 
-In the project directory, you can run:
+- Role-based access for staff, HOD, and admin users
+- Question upload, management, approval, and search
+- Paper generation and teacher submission workflows
+- Offline support with operation queue and sync recovery
+- Progressive enhancement with install/offline indicators
 
-### `npm start`
+## Tech Stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Frontend: React, React Router, React Scripts (CRA)
+- Backend services: Firebase Auth, Firestore, Firebase Storage
+- Utilities: jsPDF, XLSX, docx, mammoth, Recharts
+- Testing: Jest + Testing Library
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Prerequisites
 
-### `npm test`
+- Node.js 18+ (recommended)
+- npm 9+ (recommended)
+- A Firebase project with:
+  - Authentication enabled
+  - Firestore configured
+  - Storage configured
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Environment Setup
 
-### `npm run build`
+1. Copy `.env.example` to `.env`.
+2. Fill all required Firebase values:
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+REACT_APP_FIREBASE_API_KEY=
+REACT_APP_FIREBASE_AUTH_DOMAIN=
+REACT_APP_FIREBASE_PROJECT_ID=
+REACT_APP_FIREBASE_STORAGE_BUCKET=
+REACT_APP_FIREBASE_MESSAGING_SENDER_ID=
+REACT_APP_FIREBASE_APP_ID=
+REACT_APP_RECAPTCHA_SITE_KEY=
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+For production security hardening, follow `SECURITY_SETUP.md` to configure Firebase App Check and optional error monitoring.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Local Development
 
-### `npm run eject`
+Install dependencies:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+npm install
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Run the app:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```bash
+npm start
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+The app is served at `http://localhost:3000`.
 
-## Learn More
+## Testing
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+Run all tests:
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```bash
+npm test -- --watch=false
+```
 
-### Code Splitting
+Run tests in watch mode:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+```bash
+npm test
+```
 
-### Analyzing the Bundle Size
+## Build for Production
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Create an optimized production bundle:
 
-### Making a Progressive Web App
+```bash
+npm run build
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+Output is generated in the `build/` directory.
 
-### Advanced Configuration
+## Deployment Checklist
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+Before deploying, confirm:
 
-### Deployment
+- All required environment variables are set in the hosting platform
+- Firebase security rules are reviewed and deployed
+- Firebase App Check is configured for production
+- Tests pass (`npm test -- --watch=false`)
+- Production build succeeds (`npm run build`)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+If you use Netlify, keep `netlify.toml` aligned with your current build command and publish directory.
 
-### `npm run build` fails to minify
+## Scripts
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- `npm start` - start development server
+- `npm test` - run Jest tests in watch mode
+- `npm run build` - create production build
+- `npm run eject` - eject CRA config (irreversible)
+
+## Project Notes
+
+- Main route and access control logic lives in `src/App.js`
+- Auth state and role profile loading is handled in `src/context/AuthContext.jsx`
+- Offline queue and sync logic are in `src/utils/offlineQueue.js` and `src/utils/syncManager.js`
+
+## Additional Documentation
+
+- `SECURITY_SETUP.md` - production security setup
+- `CODE_REVIEW_REPORT.md` - review findings and readiness notes
+- `REVIEW_IMPROVEMENTS.md` - applied review improvements
+- `PROJECT_BLACK_BOOK.md` - detailed project documentation

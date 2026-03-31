@@ -9,15 +9,38 @@ import logo from "../../assets/sinhgad_logo.jpg";
 import QuestionMedia from "../../components/QuestionMedia/QuestionMedia";
 import { useAuth } from "../../context/AuthContext";
 import { getAllSubjects } from "../../utils/subjectService";
+import { getCachedQuestions, getCachedSubjects } from "../../utils/offlineCacheManager";
 import { useOfflineQueue } from "../../hooks/useOfflineQueue"; // 📱 PWA: Offline queue support
 
 const sortSems    = (arr) => [...arr].sort((a, b) => Number(a) - Number(b));
 const semLabel    = (s)   => s ? `Semester ${s}` : s;
 const toTitleCase = (s)   => s ? s.replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1)) : s;
-const shuffle = (arr) => {
+// Deterministic PRNG so offline sync can replay the same paper configuration.
+const mulberry32 = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a += 0x6D2B79F5;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+// Simple string -> u32 hash (FNV-1a)
+const hashStringToSeed = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+const shuffle = (arr, rand = Math.random) => {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
@@ -84,7 +107,24 @@ export default function GeneratePaper() {
         const subjects = await getAllSubjects();
         setAllSubjects(subjects);
       } catch {
-        alert("Failed to load data from database. Please refresh.");
+        // Offline-friendly fallback: use cached question/subject data if present
+        const cachedQuestions = getCachedQuestions();
+        const cachedSubjects = getCachedSubjects();
+
+        if (cachedQuestions && cachedQuestions.length > 0) {
+          setAllQuestions(cachedQuestions);
+          const depts = [...new Set(cachedQuestions.map(q => q.Department).filter(Boolean))].sort();
+          setDepartments(depts);
+        }
+
+        if (cachedSubjects && cachedSubjects.length > 0) {
+          setAllSubjects(cachedSubjects);
+        }
+
+        if ((!cachedQuestions || cachedQuestions.length === 0) &&
+            (!cachedSubjects || cachedSubjects.length === 0)) {
+          alert("Failed to load data from database. Please refresh.");
+        }
       } finally {
         setLoadingQs(false);
       }
@@ -216,11 +256,26 @@ export default function GeneratePaper() {
     if (!paperMarks || Number(paperMarks) <= 0) { alert("Please enter valid Total Marks."); return; }
     if (groups.length === 0) { alert("No OR groups loaded. Please load a template first."); return; }
 
+    const seedInput = JSON.stringify({
+      department,
+      semester,
+      subject,
+      examType,
+      examDate,
+      examTime,
+      paperMarks,
+      groups,
+      createdByUid: me.uid || "",
+      createdByName: me.name || "",
+    });
+    const seed = hashStringToSeed(seedInput);
+    const rand = mulberry32(seed);
+
     const pool = allQuestions.filter(q =>
       q.Department === department &&
       String(q.Semester) === semester &&
       q.Subject === subject
-    );
+    ).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
     const insufficient = [];
     groups.forEach(g => {
@@ -234,7 +289,10 @@ export default function GeneratePaper() {
 
     const usedIds = new Set();
     const pickSide = (lvl, count) => {
-      const available = shuffle(pool.filter(q => q["Level of que"] === lvl && !usedIds.has(q.id)));
+      const available = shuffle(
+        pool.filter(q => q["Level of que"] === lvl && !usedIds.has(q.id)),
+        rand
+      );
       const picked = available.slice(0, count);
       picked.forEach(q => usedIds.add(q.id));
       return picked;
@@ -270,6 +328,7 @@ export default function GeneratePaper() {
       groups: groups.map(g => ({ ...g })), // Clone groups for payload
       createdByUid: me.uid || "",
       createdByName: me.name || "",
+      seed,
     };
 
     // Function to save paper to Firestore (used both offline and online)

@@ -27,20 +27,21 @@ export function useOfflineQueue() {
       setSyncError(null);
     };
 
-    const handleSyncError = (e) => {
-      setSyncError(e.detail?.error || 'Sync failed');
+    const handleOperationSync = (e) => {
+      const detail = e.detail || {};
+      // Only failed operation events should surface as sync errors.
+      if (detail.status === 'failed') {
+        setSyncError(detail.error || 'Sync failed');
+      }
+      updateCount();
     };
 
     window.addEventListener('syncomplete', handleSyncComplete);
-    window.addEventListener('operationsync', (e) => {
-      if (e.detail?.status === 'failed') {
-        setSyncError(e.detail.error);
-      }
-    });
+    window.addEventListener('operationsync', handleOperationSync);
 
     return () => {
       window.removeEventListener('syncomplete', handleSyncComplete);
-      window.removeEventListener('operationsync', handleSyncError);
+      window.removeEventListener('operationsync', handleOperationSync);
     };
   }, []);
 
@@ -52,8 +53,16 @@ export function useOfflineQueue() {
   const queueOp = useCallback(
     async (type, payload, executeIfOnline) => {
       if (isOnline && executeIfOnline) {
-        // Execute immediately online
-        return executeIfOnline(payload);
+        try {
+          // Execute immediately online
+          return await executeIfOnline(payload);
+        } catch (err) {
+          // If the "online" execution fails (flaky/captive network),
+          // fall back to queueing so offline behavior remains seamless.
+          console.warn('⚠️ Online execution failed; queueing operation:', type, err);
+          const opId = await queueOperation(type, payload);
+          return { queued: true, id: opId, queuedDueToExecutionFailure: true };
+        }
       } else if (!isOnline) {
         // Queue for later
         const opId = await queueOperation(type, payload);
